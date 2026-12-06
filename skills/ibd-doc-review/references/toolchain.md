@@ -21,6 +21,7 @@
 - **`check_content.py` 是拆组后的 CLI 入口**：内部按业务域分为 `content_common.py`（共享基础层：Issue / docx 解析 / 中文序号基元 / 标点基元）+ `content_text.py`（文字类 8 项）+ `content_table.py`（表格类 4 项），**三模块须与入口同目录随包分发**（入口内为绝对 import）；对外契约（参数/报告文件名/退出码）与拆组前完全一致
 - 为什么必须：随包自带零依赖，校验与核对是本 skill 的核心能力
 - 缺了会怎样：不会缺——随包分发，无需额外安装
+- **唯一按需依赖**：`check_cq.py`（C-Q 机械勾稽六式）读 `.xlsx` 需 `openpyxl`（`pip install openpyxl`，**惰性导入**）；未装则打印提示并 **exit 2**，不抛堆栈、不静默给「全平」。其余校验脚本仍纯标准库
 
 **🟡 推荐 · `tencent-local-office-edit`**
 - 用途：局部样式微调（改单段/单表样式，实时编辑所见即所得）

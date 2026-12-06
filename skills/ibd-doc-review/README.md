@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/IBD%20%E6%8A%95%E8%A1%8C%E6%A0%BC%E5%BC%8F%E5%A4%8D%E6%A0%B8-blue" alt="displayName">
-  <img src="https://img.shields.io/badge/version-0.81.0-green" alt="version">
+  <img src="https://img.shields.io/badge/version-0.81.1-green" alt="version">
   <img src="https://img.shields.io/badge/%E9%9B%B6%E7%AC%AC%E4%B8%89%E6%96%B9%E4%BE%9D%E8%B5%96-3776AB" alt="stdlib">
   <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT">
 </p>
@@ -65,11 +65,11 @@ finance-review 复核清单 → doc-annotate 注入批注 → doc-review 校验�
 
 ## 📦 安装与依赖
 
-- 🔴 **必须**：任一 Word 处理工具（tencent-docx / minimax-docx 至少一，样式套用/新建用）+ 内置校验脚本（随包自带，零第三方依赖）
+- 🔴 **必须**：任一 Word 处理工具（tencent-docx / minimax-docx 至少一，样式套用/新建用）+ 内置校验脚本（随包自带，纯标准库）
 - 🟡 **推荐**：本地 Office 编辑（局部微调，体验最佳）
 - 🟢 **可选**：外部数据源（交叉验证）；officecli（渲染层物理缺陷扫描，独立二进制按需自备）
 
-校验脚本全部 Python 3 标准库（zipfile + xml.etree），解压即跑。
+校验脚本默认全部 Python 3 标准库（zipfile + xml.etree），解压即跑。**唯一例外**：`check_cq.py`（C-Q 机械勾稽）读 `.xlsx` 需 `openpyxl`——**按需装**（`pip install openpyxl`）；未装则打印提示并以 exit 2 退出，不抛堆栈、不静默给「全平」。
 
 ## 📁 目录结构
 
@@ -88,6 +88,8 @@ ibd-doc-review/
 > 版本记录见 [CHANGELOG.md](CHANGELOG.md)（0.15.0 起）；**0.15.0 之前的历史版本**已归档至 [references/changelog-archive.md](references/changelog-archive.md)。
 
 ## 📌 近期更新
+
+- **2026-12-06 · v0.81.1**：**`check_cq.py` 的 `openpyxl` 改惰性导入** —— 发布冷启动冒烟（P6.5）报该脚本的 `openpyxl`「出现在未声明的包」。真问题是**声明≠实现**：README 写「校验脚本纯标准库、解压即跑」，而它是模块顶层裸 import，未装库的新使用者一跑就是堆栈。改：`try/except ImportError` ＋ `load()` 首行判空 ⇒ 提示并 **exit 2**（不抛堆栈、不静默给「全平」）；自测组 `skipUnless`；`toolchain.md §一` 与安装节明写「唯一按需依赖」。**未动冒烟白名单**——把包名塞白名单只会让同类缺口下次继续静默通过
 
 - **2026-11-20 · v0.59.0**：**声明单校验 ＋ 金样本可移植 ＋ 类型化** —— ① `check_scope_decl.py`：抽核须写明抽了哪些＋理由命中白名单，`--strict` 时"量大/时间紧"直接不过；写"全文逐段"却抽核判 ERROR ② 金样本支持相对路径、`--copy`、`sha256`＋`--seal`（篡改即 FAIL，防长期假绿）③ `Unit/Batch/Stats` TypedDict 标注 plan_review，docxio 补齐签名。234 例 / 62.8s
 - **2026-11-20 · v0.58.0**：**场景自动推断 ＋ 测试提速 93s→66s** —— ① `--scenario` 不再默认「反馈回复」（曾致招股书假报缺 0011），改为按「第X节/问题N」推断并打印依据；JSON 模式把依据写进字段（否则破坏单行契约，被 30 号用例抓到）② 提速只去重复成本：check_cq 5.6→1.0s、validate_schema 4.1→0.06s、doc_flags 10.2→0.5s（索引缓存），每组留 1 条 CLI 冒烟。用例数 222→226

@@ -29,7 +29,12 @@ import sys
 import tempfile
 import unittest
 
-import openpyxl
+try:                      # 按需依赖：被测算例需读写 .xlsx（未装则整组 SKIP，不算 FAIL）
+    import openpyxl
+    HAVE_OPENPYXL = True
+except ImportError:
+    openpyxl = None
+    HAVE_OPENPYXL = False
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -116,6 +121,7 @@ def run(args):
     return code, out.getvalue()
 
 
+@unittest.skipUnless(HAVE_OPENPYXL, "需 openpyxl（合成工作簿读写 .xlsx）")
 class TestCheckCQ(unittest.TestCase):
 
     def setUp(self):
@@ -234,6 +240,7 @@ from _tier import slow_all  # noqa: E402
 
 slow_all(globals())
 
+@unittest.skipUnless(HAVE_OPENPYXL, "需 openpyxl（合成工作簿读写 .xlsx）")
 class TestCliSmoke(unittest.TestCase):
     """CLI 冒烟：确保命令行入口（argparse/退出码）仍然可用。"""
 

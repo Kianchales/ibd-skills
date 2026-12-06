@@ -4,6 +4,20 @@
 > **首条恒为最新版本**——`bump_version`／`check_consistency` 只读首条。
 
 
+## [0.81.1] - 2026-12-06
+
+### 修复 · `check_cq.py` 的 `openpyxl` 改为惰性导入（发布冷启动冒烟拦下的真问题）
+
+**问题**：发布流水线 P6.5 冷启动冒烟「零依赖审计」报 `ibd-doc-review/scripts/check_cq.py` 的 `openpyxl` 出现在未声明的包。根因不是白名单漏登记，而是**声明与实现不一致**：README 写「内置校验脚本纯标准库、解压即跑」，而该脚本是**模块顶层裸 import**——未装 openpyxl 的新使用者一跑就是 `ModuleNotFoundError` 堆栈，而不是「缺库提示 + 退出码」。
+
+**改法**（对齐本包既有形态：`ibd-doc-annotate` 的 `review_report_to_xlsx.py` 即此写法）：
+1. `import openpyxl` → `try/except ImportError` 包起来（`openpyxl = None`）；
+2. `load()` 首行判空 ⇒ 打印 `[错误] 本脚本读 .xlsx 需 openpyxl（pip install openpyxl）` ＋ **exit 2**，不抛堆栈、不静默给「全平」；
+3. 自测同步：`test_check_cq.py` 同改惰性导入 ＋ 两个用例组 `skipUnless(HAVE_OPENPYXL)`（未装即 SKIP，不计 FAIL）；
+4. 声明补正：`README.md` 安装节与 `references/toolchain.md` §一 明写「唯一按需依赖＝`openpyxl`（惰性导入）」，删去「全部零第三方依赖」的绝对表述。
+
+**未改白名单**：`smoke_coldstart.py` 的 `ALLOWED_NONSTD` 保持原样——按需依赖的正确表达是「try 保护 + 优雅退出」，把包名塞进白名单只会让同类缺口下次继续静默通过。
+
 ## [0.81.0] - 2026-11-24
 
 ### 新增 · B9 判「简称有没有释义」（外部法规 / 内部制度分别定级）

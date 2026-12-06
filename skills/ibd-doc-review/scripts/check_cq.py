@@ -31,6 +31,12 @@ C17 五类勾稽里的这六式，**只靠申报报表 xlsx 就能算**，不必
 
     --restr   附注「受限资金明细」各期合计（按报表列顺序，逗号分隔）；给了才做第⑥式比对
     退出码    0=全平 / 1=有不平 / 2=用法或解析失败 / 3=**未完成**（缺 --restr，第⑥式未做）
+
+依赖
+----
+本包其余校验脚本是纯标准库（zipfile + xml.etree），**本脚本是唯一例外**：读 .xlsx 需
+`openpyxl`（按需装，`pip install openpyxl`）。未装则打印提示并以 **exit 2** 退出，不抛堆栈、
+不静默给"全平"。
 """
 import argparse
 import datetime
@@ -42,7 +48,15 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import runlog      # noqa: E402  运行指纹（_run.json）
 
-import openpyxl
+try:                      # 按需依赖：只读 .xlsx 需要（未装则 exit 2 + 提示，见 load()）
+    import openpyxl
+except ImportError:       # 不能裸 import：冷启动冒烟要求「缺库给提示与退出码，而非堆栈」
+    openpyxl = None
+
+_NO_OPENPYXL = (
+    "[错误] 本脚本读 .xlsx 需 openpyxl（pip install openpyxl）。\n"
+    "       未装仍可用本包其余核对项；或把报表另存为 .csv 后人工比对这几式。"
+)
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -152,6 +166,9 @@ def find(table, key, aliases):
 
 
 def load(path, scope, aliases):
+    if openpyxl is None:
+        print(_NO_OPENPYXL, file=sys.stderr)
+        raise SystemExit(2)
     wb = openpyxl.load_workbook(path, data_only=True)
     names = [n for n in wb.sheetnames if scope in n]
     if not names:
