@@ -3,23 +3,23 @@ name: ibd-methods-ops
 slug: ibd-methods-ops
 displayName: IBD 方法论学习与维护
 description: 方法论知识库「生产 + 维护」双域全流程。生产域=案例蒸馏沉淀（选材→材料准备→三专家并行蒸馏→写作角色综合成文→共通点蒸馏→沉淀入库→索引刷新→护栏校验），触发词「执行蒸馏学习XX次」「蒸馏学习XX次」；维护域=方法论库结构健康（护栏体检/编号归一/去重/修复工具箱），触发词「方法论体检」「方法论治理」「库结构检查」。方法论库路径可配置（METHODS_ROOT），知识库后端可配；支持单用户模式（默认）与团队模式（可选）。
-summary: 方法论知识库「学习（产知识）+ 维护（保健康）」一体化——案例蒸馏沉淀新方法论 + 库结构健康护栏 + 随包脚本工具链（34 个），路径与知识库后端可配置。
+summary: 方法论知识库「学习（产知识）+ 维护（保健康）」一体化——案例蒸馏沉淀新方法论 + 库结构健康护栏 + 随包脚本工具链（36 个），路径与知识库后端可配置。
 agent_created: true
-version: 1.41.7
+version: 1.42.20
 ---
 
 # ibd-methods-ops
 
 ## 定位简介
 
-> **设计原则 · 双向开放**：**资料来源与沉淀去向都由用户定**——材料从哪来（对话给文件／文件夹／项目，或已接入的库）、沉淀到哪去（本地／Obsidian／云知识库）；skill 只提供流程、规范与工具，不绑定私有环境、不自行扩大范围。
+> **设计原则 · 双向开放**：**资料来源与沉淀去向都由用户定**——材料可从对话给件／文件夹／项目／已接入库来，可沉淀到本地／Obsidian／云知识库；skill 只提供流程、规范与工具，**不绑定私有环境、不自行扩大范围**。
 
 方法论知识库「学习（产知识）+ 维护（保健康）」一体化——学习域把案例蒸馏为新方法论，维护域保证库结构健康；二者操作同一库（`{METHODS_ROOT}`）、频率同频（批量学习后随即导入维护），故合并为一个 skill。
 
 - **路径可配置**：全流程以 `{METHODS_ROOT}`（**方法论正文根**，＝库根/methods）为基准；**库根＝工作区根**（正文根的上一层，`app/`·`scripts/`·`state/`·`tasks/` 所在）——两词勿混；库结构规范见 [methods-guide.md](references/methods-guide.md)
 - **规则地图**：库规则（体系层判据／库层契约与编号／执行层门禁／触发层流程）收敛为导航 → [library-rules.md](references/library-rules.md)（含冲突裁决顺序与 12 条易误解点）；细则事实源在本文件与各 references，总览只做导航
-- **学习范围由用户自己确定**：材料来源开放（单文件／文件夹／项目目录／已接入的库，可组合），skill 不自行扩大；未指定时才走候选池
-- **库接入开放后端**：不锁定产品（本地目录／Obsidian／乐享／ima／任意 MCP 知识库）；首次按「库配置」四问接入，此后按能力档位（A 文件型／B 检索型）分派读写
+- **学习范围由用户自己确定**：未指定来源时才走候选池；skill 不自行扩大
+- **库接入开放后端**：不锁定产品；首次按「四问」接入，此后按档位（A 文件型／B 检索型）分派读写
 - 分合决策与改名记录见 CHANGELOG.md
 
 ## 何时使用（双触发域路由）
@@ -33,11 +33,11 @@ version: 1.41.7
 
 ## 库配置（首次使用必配 · 开放后端）
 
-> **不锁定产品**：库可为本地目录／Obsidian／乐享／ima／任意 MCP 知识库（示例非穷举，**由用户自行接入**）——能力档位与完整配置见 [methods-guide.md](references/methods-guide.md) §二。
+> **不锁定产品**（示例非穷举，由用户自行接入）：档位与完整配置见 [methods-guide.md](references/methods-guide.md) §二。
 
 **首次接触任一库（含已配好的库）· 先读库根 `SCHEMA.md`**：**库自描述入口**——一页回答「本库由谁管、schema 版本水位、规矩在哪读、机器会拦什么」，**规矩在哪不必问使用者**。由 `gen_schema.py` 派生、随索引刷新自动跟上，**勿手改**。
 
-**首次接入**：查本 skill 安装目录 `library.config.json`（模板 [library.config.template.json](references/library.config.template.json)）——字段完整 → 直接进流程；缺失 → 按「四问」（库在哪／怎么读写／自带检索吗／已有还是从零建）→ 定档位（A 文件型／B 检索型）→ 生成配置 → **连通性验证**。四问原文与分派表 → [methods-guide.md](references/methods-guide.md) 附：首次接入引导流程。
+**首次接入**：查本 skill 安装目录 `library.config.json`（模板 [library.config.template.json](references/library.config.template.json)）——字段完整 → 直接进流程；缺失 → 走**四问引导**（含档位判定与连通性验证）。四问原文与分派表 → [methods-guide.md](references/methods-guide.md) §接入引导。
 **从零建库 → 就绪验证 → 沉淀 → 检索 的串联示例** → [examples.md](references/examples.md)。
 
 ## 执行目录约定（违反即报错）
@@ -62,13 +62,13 @@ version: 1.41.7
 | **S2** 行业定位 | 主理人 | 记录**证监会 ＋ 国民经济行业分类**（无数据终端则降级：披露口径 ＋ 公开信息交叉验证） | 附 A §S2 |
 | **S3** 材料准备 | 主理人（可选脚本） | ①只读最新稿（注册稿＞上会稿＞申报稿，同 stage 取披露最新）②每轮回复只读最新版 → 生成**财务／法律／行业三包**（S4 输入降约 2/3） | 附 A §S3 |
 | **S3.5** 旧条目预取 | 主理人 | 按 **28Q 问题域** ＋ 行业类预取 5-10 条旧条目（编号＋标题＋一行摘要）注入阅读包头部；S4 产出自带关系标注 | §S3.5 |
-| **S4** 三专家并行蒸馏 | 财务/法律/行业专家 | 三段式产出落 `产出_<维度>_蒸馏.md`；**S4.5 门禁** `check_expert_output.py` **0 FAIL 才进 S5** | §S4（门禁 §S4.5） |
-| **S5** 综合成文 ＋ 写作范式 | 写作角色 | **五步提炼法**综合三方 ＋ 亲读原文提炼「投行语言」词汇句法库 → 通用 ＋ 行业方法论（单案范式七节骨架）；三轨产出后跑 `normalize_pl_s.py` **归一 PL/S 编号**（族内连续·零撞号·幂等） | §S5 |
+| **S4** 三专家并行蒸馏 | 财务/法律/行业专家 | 三段式产出落 `产出_<维度>_蒸馏.md`；**派单必附三项**（页码口径＋引注四禁 §S4-0、**字段名白名单** §S4-0B、**已检族清单** §S4-0C）；**S4.5 门禁** `check_expert_output.py` **0 FAIL 才进 S5** | §S4（门禁 §S4.5） |
+| **S5** 综合成文 ＋ 写作范式 | 写作角色 | **五步提炼法**综合三方 ＋ 亲读原文提炼「投行语言」词汇句法库 → 通用 ＋ 行业方法论（单案范式七节骨架）；三轨产出后跑 `normalize_pl_s.py` **归一 PL/S 编号**（族内连续·零撞号·幂等）；**成稿写入前必跑 `guard_case_write.py --target <稿> --owner <成员>`**（归属校验＋写前备份，异 owner 拒写 rc=1） | §S5 |
 | **S5.5** 模拟回复演练 | 写作角色 | 独立撰写 → 回查原文补齐 → 与真实回复对比，**差距清单 ≥3 条**并写回 | §S5.5 |
 | **S6** 共通点蒸馏 | 主理人（可委写作角色） | **S6a 轻量映射 ≤50 行每轮必做**（校验＋补漏＋定稿分级）；「本次＋历史未复盘」≥10 触发 **S6b**——**触发即全量重写，禁轻量→全量两段式** | §S6 |
-| **S7** 沉淀入库 | 主理人 | 落库 ＋ **回写池三过滤**（复现 2 次即并入／冲突改旧／用户裁定再裁定）→ `guard_rewrite.py` 闸门 → `apply_rewrite.py` 回写（高→实证区／中高→独立段）→ `refresh_index.py` **必刷索引** → `check_methods_health.py` **0 ERROR** ＋ `check_index_locator.py` 抽查 12 条行号 → **待补学销项**；任一不过转维护域 | 附 A §S7 ＋ [entry-contract.md](references/entry-contract.md) 附：S7 回写执行纪律 |
+| **S7** 沉淀入库 | 主理人 | 落库 ＋ **回写池三过滤**（复现 2 次即并入／冲突改旧／用户裁定再裁定）→ `guard_rewrite.py` 闸门 → `apply_rewrite.py` 回写（高→实证区／中高→独立段；`--apply` 自动追加 `state/回写台账.csv` 逐行台账）→ **`insert_entries.py --apply` 按终号落新增（写后自证，缺一条 rc=1）** → `refresh_index.py` **必刷索引** → `check_methods_health.py` **0 ERROR** ＋ `check_index_locator.py` 抽查 12 条行号 → **待补学销项**；任一不过转维护域 | 附 A §S7 ＋ [entry-contract.md](references/entry-contract.md) 附：S7 回写执行纪律 |
 
-> **库主从关系**：**本地 `{METHODS_ROOT}` ＝ 单一事实源**——索引刷新、护栏校验、S6/S7 机制均以本地为准；**云知识库后端 ＝ 只读发布镜像／检索前端**，向其写入属**同步动作、非创作**——禁止在云侧直接改方法论内容，发现本地有误回本地改后重新同步；双侧分叉以本地为准整体覆盖。
+> **库主从关系**：**本地 `{METHODS_ROOT}` ＝ 单一事实源**（索引／护栏／S6-S7 均以本地为准）；**云知识库 ＝ 只读镜像／检索前端**——写入属**同步、非创作**，禁云侧直改；分叉以本地整体覆盖。
 
 ## 维护域：护栏体检 + 修复（3 步）
 
@@ -79,15 +79,15 @@ version: 1.41.7
 
 | 步骤 | 动作 | 判据（一句话） | 详规 |
 |------|------|------|------|
-| **1 体检** | `cd {METHODS_ROOT} && python <skill>/scripts/check_methods_health.py` | **28 项护栏 0 ERROR**——结构／编号唯一连续／路由表计数 vs 实算／索引行号／条目契约／骨架／登记表对账／schema 水位等；**逐项与阈值以册为准** | [health-check.md](references/govern/health-check.md) |
+| **1 体检** | `cd {METHODS_ROOT} && python <skill>/scripts/check_methods_health.py` | **29 项护栏 0 ERROR**——结构／编号唯一连续／路由表计数 vs 实算／索引行号／条目契约／骨架／登记表对账／schema 水位等；**逐项与阈值以册为准** | [health-check.md](references/govern/health-check.md) |
 | **2 修复** | 按 ERROR 类型选脚本（`add_frontmatter`／`b_fmt_unify`／`c_scale_dedup` 等） | **先 dry-run 后执行**；工具箱索引与三个单一事实源边界见册 | [fix-tools.md](references/govern/fix-tools.md) |
 | **3 复验** | 重跑 `refresh_index.py` ＋ 复跑护栏 | **0 ERROR 且幂等** | health-check.md 附 §3 |
 
 > **全库编号迁移踩坑实录**（案号 2→4 位化：正则 `\b` 汉字漏匹配／迁移脚本幂等／表行国标码误伤／四门复验）→ [govern/fix-tools.md](references/govern/fix-tools.md) 附。
 
-## 随包脚本（34 个 · 参数与 §执行目录约定 同）
+## 随包脚本（36 个 · 参数与 §执行目录约定 同）
 
-> **计数口径**：34 ＝ `scripts/*.py`（用户面可执行，不含 `scripts/_lib/` 内部模块）；`add_fm_single.py` 已随「单份细分版」载体停用 ⇒ **在用 33 个**。计数由护栏「文档计数一致性」项对账。**逐条用途与命令形态** → [methods-guide.md](references/methods-guide.md) 附：脚本全量清单。
+> **计数口径**：36 ＝ `scripts/*.py`（用户面可执行，不含 `scripts/_lib/` 内部模块）；`add_fm_single.py` 已随「单份细分版」载体停用 ⇒ **在用 35 个**。计数由护栏「文档计数一致性」项对账。**逐条用途与命令形态** → [methods-guide.md](references/methods-guide.md) 附：脚本全量清单。
 > **适用范围**：面向 **A 档（文件型）库**（索引与体检基于文件，Markdown 载体同构）；**B 档（检索型）**下索引类脚本不适用（结构由连接器管理）。
 
 | 组 | 脚本（概要不展开） |
@@ -95,7 +95,7 @@ version: 1.41.7
 | **索引体系** | `parse_titles`／`gen_index`／`gen_toc`／`gen_entry`／`refresh_index`（一键编排）／`gen_refgraph`／`gen_schema`（库内 `SCHEMA.md`）／`check_index_idempotent`／`gen_source_map`（材料变更后跑） |
 | **落库与门禁** | `update_expert_md`／`check_expert_output`（S4.5 门禁）／`gen_replay_worksheet`／`check_entry_contract`／`replay_gate_report`／`check_evidence`（溯源·门禁外只报不改）／`gen_recon_anchors`／`check_index_locator` |
 | **维护域** | `snapshot_entries`（改动前后快照 diff）／`check_methods_health`／`add_frontmatter`／`add_fm_single`（已退役）／`b_fmt_unify`／`c_scale_dedup`／`normalize_case_names`／`apply_case_no`／`backfill_volume_refs`／`fix_volume_case_by_segment`／`sync_cases_md`／`log_event` |
-| **库演进** | `split_domains`／`split_domain_by_family`（按族外置）／`normalize_pl_s`／`apply_rewrite`（S7 回写） |
+| **库演进** | `split_domains`／`split_domain_by_family`（按族外置）／`normalize_pl_s`／`apply_rewrite`（S7 回写）／`insert_entries`（**S7-a 落新增·写后自证**） |
 
 - **书写契约**：条目实证项字段模型／三种排布／来源标注／标签禁用四条 → [entry-contract.md](references/entry-contract.md)（v1.0 · 用户裁定 D1–D5）；自检门禁 `check_entry_contract.py`
 
@@ -103,7 +103,7 @@ version: 1.41.7
 
 > 依赖来源标注：⬛=随包/本地自建；🟢=可选；🟦=内置。
 
-- **Python 3**〔🟦内置〕：34 个随包脚本（零第三方依赖）
+- **Python 3**〔🟦内置〕：36 个随包脚本（零第三方依赖）
 - **方法论库 `{METHODS_ROOT}`**〔⬛随包/本地自建〕：库规范见 [methods-guide.md](references/methods-guide.md)
 - **KB 后端**〔🟢可选〕：默认本地目录；可接入 MCP 知识库／云文档连接器（见「库配置」）
 - **团队协作工具**〔🟢可选〕：团队模式用 TeamCreate／Agent 消息；单用户模式无需
@@ -117,7 +117,7 @@ version: 1.41.7
 - **[entry-contract.md](references/entry-contract.md)**〔⬛随包〕：条目与回写书写契约（四字段模型／三种排布／来源标注／标签禁用）＋ S7 回写纪律 12 条
 - **[library-rules.md](references/library-rules.md)**〔⬛随包〕：库规则总览（四层地图 · 裁决顺序 · 12 条易误解点）——只做导航
 - **[examples.md](references/examples.md)**〔⬛随包〕：上手串联示例 ＋ 三个易踩坑（空库不跑全库体检／配置是本机文件／缺口登记勿另起名目）
-- **govern/**〔⬛随包〕：[health-check.md](references/govern/health-check.md) 护栏 28 项＋三步详规｜[fix-tools.md](references/govern/fix-tools.md) 修复工具箱＋编号迁移踩坑｜[adversarial-review.md](references/govern/adversarial-review.md) 对抗性复核判据（S7 复盘，只标不改）｜[design-boundaries.md](references/govern/design-boundaries.md) 设计边界 15 条
+- **govern/**〔⬛随包〕：[health-check.md](references/govern/health-check.md) 护栏 29 项＋三步详规｜[fix-tools.md](references/govern/fix-tools.md) 修复工具箱＋编号迁移踩坑｜[adversarial-review.md](references/govern/adversarial-review.md) 对抗性复核判据（S7 复盘，只标不改）｜[design-boundaries.md](references/govern/design-boundaries.md) 设计边界 15 条
 - **[templates/](references/templates/README.md)**〔⬛随包〕：**骨架模板单一事实源**（4 份：单案范式／行业合并版／跨案域条目块／蒸馏笔记）——新建从此复制
 - **方法论库 `{METHODS_ROOT}`**〔自建〕：`_generated/通用方法论_最终版.md`（路由入口）＋ 各域正文 ＋ 调用索引 ＋ 条目标题目录 ＋ 引用图谱（反向视图＋对账）＋ 来源代号映射；生成物统一隔离于 `methods/_generated/`
 - **KB 后端**〔🟢〕：笔记默认落 `{METHODS_ROOT}/60_notes/`；可选外部连接器
@@ -128,7 +128,7 @@ version: 1.41.7
 
 ## 维护（何时需要改本 skill）
 
-> **沉淀后必做自检（S7）**：每轮蒸馏后对照本表——**方法论内容更新 → 不改本 skill**（`refresh_index.py` 自动维护）；流程／脚本／门禁变化 → 改本 skill；体检项／修复脚本变化 → 改 `references/govern/`。结果记入蒸馏笔记。
+> **沉淀后必做自检（S7）**：每轮蒸馏后对照本表；结果记入蒸馏笔记。
 
 | 变化类型 | 改 skill？ | 动作 |
 |---------|-----------|------|

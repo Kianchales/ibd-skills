@@ -178,6 +178,27 @@ def check_batch(cases_root, patterns, dims):
     return rows, all_ok
 
 
+ANCHOR_COLON = re.compile(r"(?:强化|扩展)\s*[:：]")
+ANCHOR_BT = re.compile(r"(?:强化|扩展)\s*`[A-Z]{1,2}-\d{5,6}`")
+ANCHOR_ANY6 = re.compile(r"(?:PL|WL|S|W|F|L|I)-?[A-Z]{0,3}\d{2,6}")
+
+
+def check_anchor_form(path, lines, tag):
+    """C8 锚点形态闸（--stage final 专用）：产出稿的对照锚点必须用
+    `[强化 F-010012] 短语` 形态——冒号/反引号两种形态 apply_rewrite 解析不到，
+    在 S7 会静默归零，故必须在 S5 前拦住。"""
+    global FAIL
+    for i, ln in enumerate(lines, 1):
+        if "对照锚点" not in ln:
+            continue
+        if ANCHOR_COLON.search(ln) and ANCHOR_ANY6.search(ln):
+            FAIL.append(f"{tag} C8 第 {i} 行锚点用冒号形态（`[强化:F-…]` 仅用于分析卡；"
+                        f"产出稿须 `[强化 F-010012] 短语`，否则 S7 回写静默归零）：「{ln[:50]}」")
+        if ANCHOR_BT.search(ln):
+            FAIL.append(f"{tag} C8 第 {i} 行锚点用反引号形态（须归一为 `[强化 F-010012] 短语`，"
+                        f"回写器不识别反引号）：「{ln[:50]}」")
+
+
 def check_file(path):
     global FAIL, WARN
     with open(path, encoding="utf-8") as f:
@@ -234,6 +255,8 @@ def check_file(path):
     if sec2_n is not None and n_para != sec2_n:
         FAIL.append(f"{tag} C6 二、写作范式声明 {sec2_n} 条，实际 {n_para} 条标题")
 
+    check_anchor_form(path, lines, tag)
+
 
 import argparse
 
@@ -280,6 +303,9 @@ def main(argv):
     if a.dir:
         pattern = "分析卡_*.md" if a.stage == "pre" else "*产出_*.md"
         targets = sorted(_glob.glob(a.dir.rstrip("/\\") + "/" + pattern))
+        if a.stage != "pre":
+            # 单案范式综合成文（S5 七节体例）不适用蒸馏稿 C1-C8 门禁，另有 S5 五件门禁把关
+            targets = [t for t in targets if "单案范式" not in t]
     else:
         targets = [f for f in a.files if f.endswith(".md")]
     if not targets:

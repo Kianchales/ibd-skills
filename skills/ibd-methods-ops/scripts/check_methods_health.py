@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""方法论全库健康护栏（28 项检查 · 防结构漂移）
+"""方法论全库健康护栏（29 项检查 · 防结构漂移）
 
 用法：
     python check_methods_health.py [--methods-root <工作区根>] [--quiet]
@@ -94,6 +94,12 @@
                         （漏则触发第 21 项）＋ 先改活引用 ＋ 改后刷索引。处置完基线清零，新增即 ERROR
 注：第 12 项（I-CL 条目位置）实现在第 3 项（编号健康）的行业合并版分支内，非独立小节。
 
+29. 编号分配表↔分卷实得 `state/编号分配_*.json` 内每个 `PL-`／`S-` 终号须在库内以 `### 终号` 存在，
+                        缺号即 ERROR（**判 I-0247**）。多 schema 取号（alloc／entries／assign）；
+                        解析不出的旧表记 NOTES 不阻断。立项理由：2026-11-28 第 8 批 156 条只分配终号、
+                        正文从未入族卷，而既有门禁全绿——**门禁都在问「写错了没有」，无一项问「该写的写了没有」**。
+                        缺号不可逆：编号连续性对 PL/S 族无基线豁免，事后无法回填中间号 ⇒ 须在 S7 收尾即报。
+
 四栏信号（2026-09-26 WO-33 立三栏；2026-10-03 增 NOTES 成四栏）：
   ERROR         **验了发现不符**（有界结论）
   UNVERIFIABLE  **根本验不了**（本应受检却缺输入/脚本/文件）—— **计入 ERROR 与退出码**，不得当通过
@@ -112,7 +118,7 @@ import sys
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-_ap = argparse.ArgumentParser(description="方法论全库健康护栏（28 项检查）")
+_ap = argparse.ArgumentParser(description="方法论全库健康护栏（29 项检查）")
 _ap.add_argument("--methods-root", default=os.environ.get("METHODS_ROOT", ""),
                  help="工作区根（= 库根，其下含 methods/；默认 $METHODS_ROOT，或脚本上级目录）")
 _ap.add_argument("--quiet", action="store_true", help="只输出异常项")
@@ -1314,7 +1320,15 @@ except OSError as _e:
 #   上升 ⇒ ERROR（新增了裸页码）；持平 ⇒ PASS；下降 ⇒ WARN（提示复核后下调基线，防基线松弛成摆设）。
 # 与 `check_evidence.py` 用**同一套**判据（同两条正则 ＋ 同一别名表）⇒ 两处读数应一致。
 _CIT_RX24 = re.compile(r"（([^（）]*?(?:PAGE|P)\s*\d+[^（）]*)）")
-_PAGE_TOK_RX24 = re.compile(r"(?:PAGE|P)\s*(\d+)(?:\s*[-–—~至]\s*(\d+))?")
+# ⛔ 左界（2026-11-30 补 · 承 11-29 两处「误判型裸页码」的根因）：
+#   原式 `(?:PAGE|P)\s*\d+` 会把 **`FP16`／`FP32`** 的 `P16` 当页码（实测 2 处，WL 卷 01），
+#   也曾把 **`登记编号 P1071176`** 的私募备案编号当页码（法律域卷 05，逐批换号即复发）。
+#   11-29 的处置是**改内容给编号加「招」前缀**——用业务文本迁就正则，方向错了：
+#   登记编号是事实、不该为门禁改写，且每个新批次换号就复发一次（11-30 新增 `P1071176` 再次命中）。
+#   正解与第 17 项「编号提取正则左界」同源：**页码 token 不得左接字母**（排除 FP16 类）；
+#   另对「编号／备案编号 ＋ P+数字」**先去号再判**（该形态是编号，不是页码）。
+_PAGE_TOK_RX24 = re.compile(r"(?<![A-Za-z])(?:PAGE|P)\s*(\d+)(?:\s*[-–—~至]\s*(\d+))?")
+_AFFID_RX24 = re.compile(r"(?:登记)?编号\s*(?:PAGE|P)\s*\d+")
 _SEP24 = re.compile(r"[\s、,，:：]+")
 
 
@@ -1345,7 +1359,7 @@ def _bare_page_count():
             continue
         for _blk in re.split(r"(?m)^### ", _txt)[1:]:
             for _m in _CIT_RX24.finditer(_blk):
-                _lbl = _m.group(1)
+                _lbl = _AFFID_RX24.sub("编号", _m.group(1))
                 if not _PAGE_TOK_RX24.search(_lbl):
                     continue
                 _has = False
@@ -1528,6 +1542,84 @@ if not _args.quiet and not _args.json:
     print("案例层条目层级（第 27 项）: %d 处（应 = 0）" % len(_clv_hits))
 
 
+# ---------- 29. 编号分配表 ↔ 分卷实得（2026-11-30 新增 · 判 I-0247） ----------
+# 判据：`state/编号分配_*.json` 内出现的每个终号（`PL-`／`S-` 六位）都必须在库内以 `### 终号` 存在。
+# 立项理由（**「门禁全绿」也可以是缺口的证据**）：2026-11-28 第 8 批 156 条 PL/S 只分配了终号、
+#   正文**从未写入族卷**，而 health／entry_contract／page_bounds 全绿——既有门禁问的都是「写错了没有」，
+#   没有一项问「**该写的写了没有**」。分配表是「应当落库」的唯一清单，故以它为分母做勾稽。
+#   缺号后果不可逆：编号连续性对 PL/S 族**无基线豁免**，事后无法回填中间号（删/补均报连号 ERROR），
+#   只能靠「先按终号落库」——故本项须在 S7 收尾即报，不能等事后发现。
+# 多 schema 取号（历史表有三种形态，实测 6/7 份可解析）：alloc[].final_no ／ entries[].no ／ assign[].entries[].no。
+#   解析不出编号的旧表 → NOTES（可见、不阻断），不静默跳过。
+_ALLOC_RX = re.compile(r"编号分配_(\d{8})\.json$")
+
+
+def _alloc_nos(d):
+    """从一个分配表 JSON 中抽取全部 PL/S 终号（兼容 alloc／entries／assign 三种形态）。"""
+    got = []
+    a = d.get("alloc")
+    if isinstance(a, list):
+        got += [x.get("final_no") for x in a if isinstance(x, dict)]
+    a = d.get("entries")
+    if isinstance(a, list):
+        got += [x.get("no") for x in a if isinstance(x, dict)]
+    a = d.get("assign")
+    if isinstance(a, list):
+        for x in a:
+            if not isinstance(x, dict):
+                continue
+            if x.get("no"):
+                got.append(x["no"])
+            for e in (x.get("entries") or []):
+                if isinstance(e, dict) and e.get("no"):
+                    got.append(e["no"])
+    return [n for n in got if isinstance(n, str) and re.match(r"^(?:PL|S)-\d{6}$", n)]
+
+
+_alloc_missing, _alloc_checked, _alloc_unparsed = [], 0, []
+try:
+    _alloc_files = sorted(glob.glob(os.path.join(_ROOT, "state", "编号分配_*.json")))
+    if _alloc_files:
+        _lib_ps = set()
+        for _fp in library_files(METHODS):
+            try:
+                _t = io.open(_fp, encoding="utf-8", errors="replace").read()
+            except OSError:
+                continue
+            for _m in re.finditer(r"^#{2,4}\s*((?:PL|S)-\d{6})", _t, re.M):
+                _lib_ps.add(_m.group(1))
+        _want = {}
+        for _af in _alloc_files:
+            try:
+                _d = json.load(io.open(_af, encoding="utf-8"))
+            except (OSError, ValueError) as _e:
+                UNVERIFIABLE.append("分配表**无法解析**（第 29 项）：%s（%s）" % (os.path.basename(_af), _e))
+                continue
+            _nos = _alloc_nos(_d)
+            if not _nos:
+                _alloc_unparsed.append(os.path.basename(_af))
+                continue
+            for _n in _nos:
+                _want.setdefault(_n, os.path.basename(_af))
+        _alloc_checked = len(_want)
+        _alloc_missing = sorted(n for n in _want if n not in _lib_ps)
+        if _alloc_missing:
+            ERRORS.append("编号分配表**已赋号未落库** %d 条（第 29 项）：这些终号在库内找不到 `### 终号` 标题 —— "
+                          "S7-a 只分配未落库（判 I-0247）。**必须先跑 `insert_entries.py --apply` 补落**，"
+                          "勿直接推进下批：编号连续性对 PL/S 族无基线豁免，事后无法回填中间号。示例：%s"
+                          % (len(_alloc_missing),
+                             "；".join("%s（%s）" % (n, _want[n]) for n in _alloc_missing[:8])))
+except OSError as _e:
+    UNVERIFIABLE.append("编号分配勾稽**无法扫描**（第 29 项）：%s" % _e)
+if not _args.quiet and not _args.json:
+    print("编号分配→分卷实得（第 29 项）: 核对 %d 个终号，缺 %d%s"
+          % (_alloc_checked, len(_alloc_missing),
+             ("；未识别旧表 %d 份" % len(_alloc_unparsed)) if _alloc_unparsed else ""))
+if _alloc_unparsed:
+    NOTES.append("编号分配表形态未识别 %d 份（第 29 项，不参与勾稽、仅可见）：%s"
+                 % (len(_alloc_unparsed), "、".join(_alloc_unparsed)))
+
+
 # ---------- 事件留痕：体检落一行（WO-26 · 2026-09-26） ----------
 # 判据：「N issues found, M auto-fixed」——每次体检落一行事件，
 #   使「新增／已消」的动向可从事件序列 diff 得出（本库无自动修复 ⇒ auto-fixed 恒 0，改记实际四数）。
@@ -1587,6 +1679,7 @@ _summary = {
     "locator_pool": _locator_checked, "locator_sampled": _locator_sampled,
     "scope_checked": _scope_checked,
     "placeholder_hits": len(_ph_hits),
+    "alloc_checked": _alloc_checked, "alloc_missing": len(_alloc_missing),
     "issues": ([{"level": "ERROR", "severity": "hard", "msg": m} for m in ERRORS] +
                [{"level": "UNVERIFIABLE", "severity": "unknown", "msg": m} for m in UNVERIFIABLE] +
                [{"level": "WARN", "severity": "soft", "msg": m} for m in WARNS]),

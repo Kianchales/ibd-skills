@@ -14,6 +14,9 @@
 - **幂等**：目标条目块内已出现该案名 ⇒ 跳过（重跑不重复追加）
 - 只**追加**不删改；按文件分组、行号**降序**插入防漂移
 - 写盘一律 `newline="\\n"`（库内行尾统一 LF；见 `docs/ENV-PITFALLS.md` §八）
+- **写盘台账**（2026-11-30）：`--apply` 时把每条实际写入行追加到
+  `state/回写台账.csv`（run／案／新案条目／目标／grade／日期／卷／行号），供「本批 vs 历史」对账；
+  台账只记已写盘行，不记幂等跳过与待判
 - 执行后必须 `--refresh-index` ＋ 护栏 0 ERROR ＋ 清单销项（**回写会改变后续条目行号**）
 
 用法：
@@ -32,7 +35,7 @@ import re
 import sys
 import os as _lo, sys as _ls
 _ls.path.insert(0, _lo.path.dirname(_lo.path.abspath(__file__)))
-from _lib.layout import (METHODS_NAME, VOLUME_NAME, DIR_DOMAIN, DIR_LANG,
+from _lib.layout import (METHODS_NAME, VOLUME_NAME, DIR_DOMAIN, DIR_LANG, DIR_INDUSTRY,
                          FINANCE_DOMAIN_FILE, LAW_DOMAIN_FILE, INDUSTRY_DOMAIN_FILE,
                          STYLE_DOMAIN_FILE, LANG_W_FILE, LANG_P_FILE)
 if hasattr(sys.stdout, "reconfigure"):
@@ -42,6 +45,8 @@ if hasattr(sys.stdout, "reconfigure"):
 # 历史存量（2026-09-27 实测 `20_语言专项/投行语言专项_回复WL系列.md` 中 132 行为 h3、另有大量 `**` 形；2026-09-28 正文已外置至 `50_分卷/投行语言专项_回复WL系列_卷NN_*.md`）。原正则只认 h3
 # ⇒ 凡目标为 `**` 形条目者一律报 `target_not_in_library`（本批 229/255 条被误判）。现两形态并收。
 HDR = re.compile(r'^(?:#{2,4}\s+|-\s+\*\*|\*\*)([A-Z]{1,2})-(\d{2})(\d{4})(?!\d)')
+# 行业类内编号（`I-CL{类号2}-{序2}`）另立一条：HDR 的 `{前缀}-{族2}{序4}` 形态吃不下它。
+HDR_CL = re.compile(r'^(?:#{2,4}\s+|-\s+\*\*|\*\*)(I-CL\d{2}-\d{2})(?!\d)')
 ENTRY = re.compile(r'^###\s+[FLI]-AN\d{4}-\d{2}\s*[｜|]\s*(.+?)\s*$')
 #   ⚠️ 2026-10-02 审计：本常量为**未使用（dead）** —— 全 skill 面无任何引用（读源由
 #      `entry_text()` 的转义字面匹配承担）。**保留仅作「案例层条目形态」参考**；
@@ -71,6 +76,12 @@ def target_files(root):
     out += [os.path.join(m, DIR_LANG, x) for x in (LANG_W_FILE, LANG_P_FILE)
             if os.path.isfile(os.path.join(m, DIR_LANG, x))]
     out += sorted(glob.glob(os.path.join(m, VOLUME_NAME, '*.md')))
+    # 2026-11-30 补写面：`30_行业版/行业方法论_{16 类}.md` 承载行业类内编号 `I-CL{类2}-{序2}`
+    #   （HDR 形态之外的另一支），原不在写面内 ⇒ 该类目标一律 target_not_in_library，
+    #   历史上只能手工回写（R-0066 记 11 条）。第 8 批实测 14 条卡在此处。
+    #   风险控制：该类文件与 `10_跨案域/通用方法论_行业域.md` 无同编号并存（实测 I-CL06-89
+    #   仅存于 30_行业版），故不产生「同号多命中」；若将来并存，唯一匹配门会拦成 target_ambiguous。
+    out += sorted(glob.glob(os.path.join(m, DIR_INDUSTRY, '行业方法论_*.md')))
     return out
 
 
@@ -81,6 +92,13 @@ def build_index(files):
             m = HDR.match(ln)
             if m:
                 idx[m.group(1) + '-' + m.group(2) + m.group(3)].append((p, i))
+                continue
+            # 2026-11-30 补：行业类内编号 `I-CL06-89` 不在 HDR 的 `{前缀}-{族2}{序4}` 形态内
+            #   ⇒ 目标恒判 target_not_in_library。第 8 批实测 14 条（鑫巨宏 7／傲拓 5／泓毅 1／
+            #   其他 1）挂在 I-CL03／I-CL04／I-CL06 上，条目在 30_行业版 内实际存在。
+            m2 = HDR_CL.match(ln)
+            if m2:
+                idx[m2.group(1)].append((p, i))
     return idx
 
 
@@ -144,10 +162,221 @@ def entry_text(case_dir, code):
     for role in ('财务', '法律', '行业', '体例'):
         for f in glob.glob(os.path.join(case_dir, '产出_%s_*蒸馏*.md' % role)) + glob.glob(os.path.join(case_dir, '产出_*_%s蒸馏*.md' % role)):
             t = read_text(f)
-            m = re.search(r'^###\s+' + re.escape(code) + r'\s*[｜|]?\s*(.+?)\s*$', t, re.M)
+            m = re.search(r'^#{3,4}\s+' + re.escape(code) + r'\s*[｜|]?\s*(.+?)\s*$', t, re.M)
             if m:
                 return m.group(1), t[m.end():m.end() + 4000]
+    # 2026-11-30 补读路径（写作范式 W-ANxxxx 整批落 source_missing）：`W-AN0173-A02` 等写作范式
+    #   条目落在 `产出_单案范式_<案>_综合成文.md`，既不在上述四类 `*蒸馏*.md` 内，标题也是 **h4**
+    #   ⇒ `entry_text` 恒返 None。第 8 批实测 26 条（宏远 7／酉立 5／星图 4／宏海 3／方正 3／
+    #   天工 2／交大 1／开发 1）。修：补该通路（仅在四类蒸馏件确无该编号时才走到，故不改既有解析）。
+    # 2026-11-30 补读路径（PL/S 主库形态条目）：`PL-010326`／`S-010288` 落在案目录的
+    #   `招股书向提炼_PL_<案>.md`／`体例向提炼_S_<案>.md`，既不在 `*蒸馏*.md` 也不在单案范式件内
+    #   ⇒ 与上一条同族（编号形态放行后仍 `source_missing`）。实测仅鼎佳精密 15 行用到。
+    for _pat in ('招股书向提炼_PL_*.md', '体例向提炼_S_*.md', '回复向提炼_WL_*.md'):
+        for f in sorted(glob.glob(os.path.join(case_dir, _pat))):
+            t = read_text(f)
+            m = re.search(r'^#{3,4}\s+' + re.escape(code) + r'\s*[｜|]?\s*(.+?)\s*$', t, re.M)
+            if m:
+                return m.group(1), t[m.end():m.end() + 4000]
+    for f in sorted(glob.glob(os.path.join(case_dir, '产出_单案范式_*综合成文*.md'))):
+        t = read_text(f)
+        m = re.search(r'^#{3,4}\s+' + re.escape(code) + r'\s*[｜|]?\s*(.+?)\s*$', t, re.M)
+        if m:
+            return m.group(1), t[m.end():m.end() + 4000]
     return None, None
+
+
+_PGTOK = re.compile(r'(?<![A-Za-z])(?:PAGE|P)\s*(\d+(?:\s*[-–—]\s*\d+)?)')
+_HAS_CARRIER = re.compile(r'(招股说明书|招股书|招|问\s*\d|落实函|反馈|注册稿|上会稿|申报稿|发行稿'
+                          r'|一轮问询|二轮问询|第\s*\d+\s*轮)\s*(?:PAGE|P)?\s*\d')
+_PRE_CARRIER = [
+    (re.compile(r'招股说明书|招股书\s*$'), '招'),
+    (re.compile(r'(?:招·)?注册稿\s*$'), '招·注册稿'),
+    (re.compile(r'(?:招·)?上会稿\s*$'), '招·上会稿'),
+    (re.compile(r'(?:招·)?申报稿\s*$'), '招·申报稿'),
+    (re.compile(r'第\s*(\d+)\s*轮(?:回复|问询)?\s*$'), '问%s'),
+    (re.compile(r'问\s*(\d)\s*$'), '问%s'),
+    (re.compile(r'一轮问询\s*$'), '问1'),
+    (re.compile(r'二轮问询\s*$'), '问2'),
+    (re.compile(r'(?:落实函|意见落实函)\s*$'), '落实函'),
+    (re.compile(r'反馈(?:意见|回复)?\s*$'), '反馈'),
+]
+
+
+def qualify_cites(body, default_code):
+    """把正文里的**裸页码括注**补上来源代号（`（PAGE 56、PAGE 57）` → `（招 P 56、57）`）。
+
+    为什么必须补：契约「凡引用必写来源代号」，第 24 项按增量比对基线，写一条裸页码就报一处。
+    第 8 批清账实测：老案源稿正文内联大量 `（PAGE 322）`／`（PAGE 56、PAGE 57、PAGE 58）`，
+    原样落库一次进 27 处（含一括注内多 token 的形态，单 token 正则够不到）。
+    代号判定：优先看括注**前 12 字内的载体词**（`第 1 轮回复（P10）` → 问1）；无线索则用
+    **本条实证自身的 src 代号**（同一句证据通常同一份文件）。括注内已有代号的，一字不动。
+    """
+    if not body:
+        return body
+
+    def _rep(m):
+        inner = m.group(1)
+        if not _PGTOK.search(inner):
+            return m.group(0)
+        if _HAS_CARRIER.search(inner):      # 括注内已署代号 ⇒ 不动
+            return m.group(0)
+        pre = body[max(0, m.start() - 12):m.start()]
+        code = None
+        for rx, pat in _PRE_CARRIER:
+            mm = rx.search(pre)
+            if mm:
+                code = pat % mm.group(1) if '%s' in pat else pat
+                break
+        code = code or default_code
+        if not code:
+            return m.group(0)
+        # 逐 token 加代号；首个 token 写「码 P n」，后续沿用写「n」（与库内 `招 P 20、202` 同形），
+        #   但 token 之间夹了散文（`如 PAGE 57-58 持股表、PAGE 60 变动表`）时每个都写全码，避免歧义。
+        first = [True]
+
+        def _tok(mm):
+            n = re.sub(r'\s+', '', mm.group(1))
+            if first[0]:
+                first[0] = False
+                return '%s P %s' % (code, n)
+            return '%s P %s' % (code, n)
+
+        _out = _PGTOK.sub(_tok, inner)
+        # 同码连续列举收敛为「招 P 56、57、58」（与库内既有写法同形）；中间夹散文时不收敛。
+        _out = _out.replace('、%s P ' % code, '、').replace('，%s P ' % code, '，')
+        return '（%s）' % _out
+
+    return re.sub(r'（([^（）]*)）', _rep, body)
+
+
+def clean_body(body, src=''):
+    """实证正文净化：剥**行首引注前缀**与**与 src 重复的行尾括注**，收尾标点归位。
+
+    老案（2026-09 月批）实证行常以 `PAGE 44（问2）"…"` 起头——前缀是定位不是内容，
+    原样落库会变成 `—— PAGE 44（问2）"…"（问2 P 44）`（重复引用、观感错乱）。
+    本函数只做**去重与标点归位**，不改一字内容。
+    """
+    b = body.strip()
+    b = re.sub(r'^\s*(?:PAGE|P)\s*\d+(?:\s*[-–、]\s*\d+)*\s*（[^（）]{0,24}）\s*[—－-]{0,2}\s*', '', b)
+    b = re.sub(r'^\s*第\s*\d+\s*轮(?:回复|问询)?\s*(?:PAGE|P)\s*\d+\s*[—－-]{0,2}\s*', '', b)
+    if src:
+        b = re.sub(r'\s*（\s*' + re.escape(src).replace('\\ ', r'\s*') + r'\s*）\s*$', '', b)
+    b = re.sub(r'[；;，,]\s*……\s*$', '……', b)
+    b = re.sub(r'[；;，,]\s*$', '', b)
+    b = b.strip()
+    if b and b[-1] not in '。！？…"」』”':
+        b += '。'
+    return b
+
+
+def label_content(seg):
+    """实证行「标签后的内容」：内联正文优先，两行式取缩进子项。抽不到即抛 `emp_missing`。
+
+    2026-11-30 从 `sentence()` 抽出（与 `first_sentence()` 同批）：核对类工具要先拿到**正文**
+    再决定去哪份原文找页码，原先只能靠 catch 异常后自行重写标签正则，口径易漂。
+    """
+    # 2026-11-30 补两式（第 8 批实测 16 条 emp_missing，纯标签／正文位置问题，与内容无关）：
+    #   ① 标签后带**页码括注**：`- **本案实证（问2 P 49-50／问2 P 57-59）**：` —— 括注里含
+    #      `／`、数字、`P`，原 `[^*：:\n]{0,20}?` 只容 20 字且被 `*` 截断 ⇒ 整行判不可识别；
+    #   ② **两行式**：`- **本案实证**（招 P 22、…）：` 冒号后为空，正文在下一行缩进子列表
+    #      （`  - ①一级（大盘）：…`）。库内两行式是**体例**（不是空句），存量 4,448 处。
+    # 括注可出现在 `**` 之后（`- **本案实证**（招 P 22）：`），故 `\*{0,2}` 先行再吃括注。
+    # 2026-11-30 补式 ③：括注用**方头／双书名括号**——`- **本案实证**〔A 批原位刷新 20261001·R1〕：`
+    #   天博智能 F-AN0046-16 实测：先落 `**本案实证**`、再落 〔刷新批注〕、再落冒号，
+    #   原 `（…）` 单族只认圆括号 ⇒ 标签整行不可识别、判 emp_missing。全库现仅 1 处，
+    #   但与「括注在 `**` 前后」同源，属族补齐而非特例。
+    m = re.search(r'^(?:-\s*)?\*{0,2}[^*：:\n]{0,20}?(?:本案|原文|多案|实证)\*{0,2}'
+                  r'(?:[（〔【][^（）〔〕【】\n]{0,80}[）〕】])?\*{0,2}[^*：:\n]{0,20}?\*{0,2}\s*[:：][ \t]*(.*)$', seg, re.M)
+    if not m:
+        raise ValueError('emp_missing：实证行标签不可识别（禁写占位）')
+    et = (m.group(1) or '').strip()
+    if not et:
+        # 两行式：取标签行之后、下一个顶层 `- **` 标签之前的**缩进子项**
+        rest = seg[m.end():]
+        buf = []
+        for ln in rest.split('\n')[1:]:
+            s = ln.rstrip()
+            if not s.strip():
+                if buf:
+                    break
+                continue
+            if re.match(r'^\s{2,}[-*+]\s', s) or re.match(r'^\s{2,}\S', s):
+                buf.append(re.sub(r'^\s*[-*+]\s*', '', s).strip())
+                continue
+            break
+        if not buf:
+            raise ValueError('emp_missing：实证标签为空且无缩进正文（禁写占位）')
+        et = '；'.join(buf)
+    return et
+
+
+def first_sentence(et):
+    """从实证行正文 `et` 切出**首句**（所有括号族深度为 0 的第一个 `。`；无句号则截断加省略号）。
+
+    2026-11-30 从 `sentence()` 抽出：`sentence()` 同时做「取句＋抽来源」，而核对类工具
+    （回原文核载体／逐目标取句）只需要取句、不关心来源是否合规 —— 原先只能靠 catch
+    `src_no_code` 再自行重写切分逻辑，实测导致探针取错（邦泽创科 L-AN0085-08 页 49 明明命中却判未命中）。
+    抽成独立函数后口径唯一。
+    """
+    # 首句切分：取「**所有括号族**深度为 0 的第一个 。」（2026-10-01 修 · D5 截断病灶）。
+    #   原实现只追踪圆括号 `（`／`）` ⇒ 引号族内的句号被误判为句末：
+    #     实证 `……「…更加公允体现市场份额情况。（基于 FP16）` 被切成
+    #     `……。（` 后紧跟孤立 `（基于 FP16）`；`"…断层领先的优势。（问2 P 13）` 同病。
+    #   ⇒ 切点落在引号中间，正文被腰斩、尾部残片（`（基于 FP16）`）又被第 24 项误判为「裸页码」。
+    #   修：**圆括号 ＋ 全角引号（「」『』）＋ 直角引号（"" ''）四族同追**，任一族未闭合即不算句末；
+    #   截断兜底（无句号分支）同用该深度口径。
+    _OPEN, _CLOSE = '（「『"‘', '）」』"’'
+    # 2026-11-30 修（ASCII 双引号单向入栈 ⇒ 首句被截在引号处）：
+    #   `_OPEN` 含 ASCII `"`（U+0022），`_CLOSE` 只含弯引号 `"`（U+201D）。案例层大量产出件用
+    #   **ASCII `"` 作开闭两侧**（如 `市占率"定量—限定—来源"三件套`）⇒ 深度只加不减，句号恒判
+    #   「引号内」，首句切分落到兜底分支、正文被截在首个引号前。
+    #   实证：第 8 批回写 393 行落库即截断（`招 P 131——按 GB/T 4754-2017 属……`），另有 201 行
+    #   被判 `empty_sentence` 转待人工（剥引注后只剩 `——……`）。
+    #   修：ASCII `"` 按**同字符开闭**处理（置位/复位切换），弯引号族仍按 OPEN/CLOSE 归类。
+    # 2026-12-01 修（截断根源 · 必修 18）：原实现在 `et[:400]` 内找句号，找不到就
+    #   `et[:260]` 硬截再补 `……`。实测 6,429 条源条目里 **634 条**落此分支，分两因：
+    #     ① **594 条**是长列举句（分项用 `；`／`，`，全句只在末尾一个 `。`），句号落在 400 字外；
+    #     ② **37 条**是引号不对称（ASCII `"` 只开不闭）⇒ 深度恒 ≥1，永不归零。
+    #   ⇒ 落库即半句，且「半句副本」与「完整句」在库内并存，是截断行反复长出来的根因。
+    #   修：① 扫描窗口放到全文（4,000 字封顶，防超长段拖慢）；
+    #       ② 深度不归零时，退到**最小深度**处的第一个 `。` —— 引号只多开一个时，真实句末
+    #          深度就是 1，此退法与「深度归零」等价，不会切在句中；
+    #       ③ 真无句号（全文无 `。`）才走兜底，兜底同样不再按 260 硬截，取到末位深度归零点。
+    scan = et[:4000]
+    depth, _asc = 0, False
+    marks = []                                  # (位置, 该处深度) —— 全部句号
+    for k, ch in enumerate(scan):
+        if ch == '"':
+            depth, _asc = (depth - 1, False) if _asc else (depth + 1, True)
+        elif ch in _OPEN:
+            depth += 1
+        elif ch in _CLOSE:
+            depth = max(0, depth - 1)
+        elif ch == '。':
+            marks.append((k, depth))
+    cut = -1
+    if marks:
+        _mind = min(d for _, d in marks)
+        cut = next(k for k, d in marks if d == _mind)
+    if cut >= 0:
+        body = et[:cut + 1]
+    else:
+        # 全文确实无句号（141/6,429，源稿即写成无句号片段，中位 299 字、最长 822 字）：
+        #   **直接返回全文，不补 `……`**。此处补省略号是假标注——它暗示「后面还有内容」，
+        #   而真相是原文到此即止；收尾标点交给 `clean_body()` 按库内惯例补 `。`。
+        d, last, _a2 = 0, 0, False
+        for k, ch in enumerate(scan):
+            if ch == '"':                       # 同前：ASCII `"` 同字符开闭
+                d, _a2 = (d - 1, False) if _a2 else (d + 1, True)
+            elif ch in _OPEN:
+                d += 1
+            elif ch in _CLOSE:
+                d -= 1
+            if d == 0:
+                last = k
+        body = scan[:last + 1].rstrip()
+    return body
 
 
 def sentence(seg):
@@ -166,40 +395,14 @@ def sentence(seg):
     #   ① 加粗列表项  `- **本案实证**：` / `- **原文实证（注册稿）**：`   （1,916＋576 处）
     #   ② 纯文本列表项 `- 本案实证：`                                   （1,358＋468 处）
     #   ③ 无前缀行    `本案实证：`（江苏展芯等案产出件形态）              （少数）
-    m = re.search(r'^(?:-\s*)?\*{0,2}[^*：:\n]{0,20}?(?:本案|原文|多案|实证)[^*：:\n]{0,20}?\*{0,2}\s*[:：]\s*(.+)', seg, re.M)
-    if not m:
-        raise ValueError('emp_missing：实证行标签不可识别（禁写占位）')
-    et = m.group(1)
-    # 首句切分：取「**所有括号族**深度为 0 的第一个 。」（2026-10-01 修 · D5 截断病灶）。
-    #   原实现只追踪圆括号 `（`／`）` ⇒ 引号族内的句号被误判为句末：
-    #     实证 `……「…更加公允体现市场份额情况。（基于 FP16）` 被切成
-    #     `……。（` 后紧跟孤立 `（基于 FP16）`；`"…断层领先的优势。（问2 P 13）` 同病。
-    #   ⇒ 切点落在引号中间，正文被腰斩、尾部残片（`（基于 FP16）`）又被第 24 项误判为「裸页码」。
-    #   修：**圆括号 ＋ 全角引号（「」『』）＋ 直角引号（"" ''）四族同追**，任一族未闭合即不算句末；
-    #   截断兜底（无句号分支）同用该深度口径。
-    _OPEN, _CLOSE = '（「『"‘', '）」』"’'
-    depth, cut = 0, -1
-    for k, ch in enumerate(et[:400]):
-        if ch in _OPEN:
-            depth += 1
-        elif ch in _CLOSE:
-            depth = max(0, depth - 1)
-        elif ch == '。' and depth == 0:
-            cut = k
-            break
-    if cut >= 0:
-        body = et[:cut + 1]
-    else:
-        body = et[:260]
-        d, last = 0, 0
-        for k, ch in enumerate(body):
-            if ch in _OPEN:
-                d += 1
-            elif ch in _CLOSE:
-                d -= 1
-            if d == 0:
-                last = k
-        body = body[:last + 1] + '……'
+    et = label_content(seg)
+    # 2026-11-30 修（CRLF 文件把 `\r` 带进正文）：`read_text` 用 `newline=''` 保留原始行尾，
+    #   `.split('\n')` 后每行尾留 `\r`；正则 `(.+)` 不吃 `\n` 但**吃 `\r`** ⇒ 实证句尾沾 CR，
+    #   落库后写成「…。」⟨CR⟩…（来源）」把一行劈成两行。第 8 批实测 5 处（卷02／卷02-1／
+    #   卷02-5／卷04-3／法律域卷01）。修：取句前先剥 `\r`。
+    et = et.replace('\r', '')
+    body = first_sentence(et)
+
     # 来源代号抽取（2026-10-01 修 · D5 假裸页码病灶）：
     #   原实现 `（[^（）]{0,40}?(?:PAGE|P)\s*\d+…）` 取**第一个**命中 ⇒ 会被正文中的
     #   `（基于 FP16）` 抢走（`FP16` 里含 `P16`，被当成 `P 16`）⇒ 落成来源代号 `基于 FP16`，
@@ -225,6 +428,25 @@ def sentence(seg):
         src = re.findall(r'(?:(?:PAGE|招|问\d|一轮问询|二轮问询|落实函)\s*(?:PAGE|P)?\s*\d+(?:[-–、]\d+)?'
                          r'|第\s*\d+\s*轮(?:回复|问询)?\s*(?:PAGE|P)\s*\d+(?:[-–、]\d+)?)', et)
     src = re.sub(r'[（）]', '', src[-1]) if src else '本案产出文件'
+    # 2026-11-30 补（内联载体优先 · PL/S 族回写）：体例向/招股书向条目的实证惯用**内联语序**
+    #   `招 P 19「…」；招 P 29「…」`（载体在句前），而尾部标注体例是「正文＋（载体 P n）」。
+    #   上面按「取最后一个括注」的规则在混合体里会抓到后文页码 ⇒ 首句与来源不对应
+    #   （实测鼎佳 15 条 PL/S 行中 9 条张冠李戴）。判据：**实证正文以载体词＋页码起首** ⇒
+    #   首句的来源就是该载体，直接以它为准；非此形态者一律维持原抽取，零影响。
+    _m0 = re.match(r'\s*((?:招股说明书|招股书|招|问\s*\d|一轮问询|二轮问询|落实函|反馈|注册稿|上会稿))'
+                   r'\s*(?:PAGE|P)\s*(\d+(?:\s*[-–、]\s*\d+)*)', et)
+    if _m0:
+        src = '%s P %s' % (re.sub(r'招股说明书|招股书', '招', _m0.group(1)), _m0.group(2))
+    if src == '本案产出文件':
+        # 2026-11-30 补（第 8 批实测 12 条）：源稿把定位写在**标签括注**里
+        #   （`- **本案实证**（招 P 22、招 P 91-92、招 P 109）：` ＋ 正文 ①②③），正文不再重复引注。
+        #   原实现整条丢进待判。取标签括注的**第一个页码**——与正文 ①②③ 同序，首句即对应首处定位。
+        _lp = re.search(r'(?:本案|原文|多案|实证)\*{0,2}（([^（）\n]{0,80})）', seg)
+        if _lp:
+            _lc = re.findall(r'(?:PAGE|招股说明书|招股书|招|问\s*\d|一轮问询|二轮问询|落实函'
+                             r'|第\s*\d+\s*轮)\s*(?:PAGE|P)?\s*\d+(?:[-–、]\d+)?', _lp.group(1))
+            if _lc:
+                src = _lc[0]
     # 来源归一 ＋ 无代号禁静默（2026-10-01 · A 案批 S7 回归修复）：
     #   源举证句若用中文来源名＋PAGE（「招股书 PAGE 50」），直落库即触发第 19 项
     #   条目契约（30 处）＋ 第 24 项裸页码（+29）——同源。此处统一归一为简称。
@@ -262,6 +484,31 @@ def sentence(seg):
                     _code = re.sub(r'审核问询回复|问询回复', '问1', _code)
                     src = '%s %s' % (_code.strip(), src)
         if not re.search(_CODE, src):
+            # 2026-11-30 补（第 8 批 46 条 src_no_code 实测）：源稿把载体写在**正文内联**、不在括号里——
+            #   `招股书 PAGE 50、44 列示 3 名国有股东…`（安达股份）／`第 1 轮回复 PAGE 438-439 与
+            #   第 2 轮回复 PAGE 145-146：…`（安达股份）／`招·**注册稿** PAGE 8（…`（宇特光电）。
+            #   抽取端只扫括号，`_pg` 回读只认「页码在前＋来源在尾括号」体例 ⇒ 两条都够不到，整行抛错。
+            #   兜底：按行内「载体词紧接 PAGE/P 数字」（中间只容 `*·` 与空格 ≤4 字）取**最后一处**
+            #   （与尾部标注意例一致），再按 `来源代号映射.json` 别名表归一为契约简称。
+            #   只在「当前已判无代号」分支内生效 ⇒ 对既有可执行条目零影响。
+            _INL = re.findall(
+                r'(招股说明书|招股书|招(?=\s*(?:PAGE|P)\s*\d)|注册稿|上会稿|申报稿|发行稿'
+                r'|审核问询回复|问询回复'
+                r'|一轮问询|二轮问询|落实函|反馈回复|第\s*\d+\s*轮(?:回复|问询)?)'
+                r'[\s*·]{0,4}(?:PAGE|P)\s*(\d+(?:\s*[-–、]\s*\d+)*)', et)
+            if _INL:
+                # 2026-11-30 修（内联载体取**首个**而非末个）：内联体的语序是「载体＋页码＋正文」，
+                #   与尾部标注「正文＋（载体 P 页码）」相反 ⇒ 取末个会把首句的来源写成后文的页码。
+                #   实证：鼎佳 PL-010326 首句出自「招 P 19」，末个载体是「招 P 29」⇒ 落库即张冠李戴。
+                #   本路径只在「已判无代号」时进入（存量 46 条已写盘，幂等跳过），改取首个不回溯。
+                _c, _n = _INL[0]
+                _c = re.sub(r'第\s*(\d+)\s*轮(?:回复|问询)?', r'问\1', _c)
+                _c = re.sub(r'审核问询回复|问询回复|一轮问询', '问1', _c)
+                _c = re.sub(r'二轮问询', '问2', _c)
+                _c = re.sub(r'招股说明书|招股书', '招', _c)
+                _c = re.sub(r'^(注册稿|上会稿|申报稿|发行稿)$', r'招·\1', _c)
+                src = '%s P %s' % (_c.strip(), re.sub(r'\s+', '', _n))
+        if not re.search(_CODE, src):
             raise ValueError('src_no_code：来源缺代号（禁写无代号引注）：%s' % src)
         # 正文位同源归一（2026-10-01 二轮 · Fix B）：追加行的**正文**同样会带中文来源名
         #   （`招股书 PAGE 300`），直落库触发同一门禁。只碰「来源词＋PAGE＋数字」引注形态：
@@ -270,6 +517,18 @@ def sentence(seg):
         body = re.sub(r'(招股说明书|招股书)\s*PAGE\s*(?=\d)', '招 P ', body)
         body = re.sub(r'(审核问询回复|问询回复)\s*PAGE\s*(?=\d)', '问1 P ', body)
         body = re.sub(r'第\s*(\d+)\s*轮(回复|问询)?\s*PAGE\s*(?=\d)', r'问\1 P ', body)
+        # 2026-11-30 补两式（第 8 批实测触发第 19 项条目契约 4 处）：
+        #   ① `注册稿 PAGE 31` —— 白名单外，须归一为契约简称 `招·注册稿 P 31`；
+        #   ② `招股书 P96`（来源词＋P 直接接数字，无 PAGE）—— 原三条只认 `PAGE`，漏此式。
+        body = re.sub(r'注册稿\s*PAGE\s*(?=\d)', '招·注册稿 P ', body)
+        body = re.sub(r'(招股说明书|招股书)\s*(?=P\s*\d)', '招 ', body)
+        # 2026-11-30 补：来源简称叠加（`招股书招·注册稿`／`招·招·注册稿`）与「落实 PAGE」归一，
+        #   首例来自老案源码，落库后触发第 19 项「来源简称叠加（写入损坏）」。
+        body = re.sub(r'招股书(?=招·)', '', body)
+        body = re.sub(r'招·招·', '招·', body)
+        body = re.sub(r'(落实函?|反馈意见?)\s*PAGE\s*(?=\d)', r'\1 P ', body)
+        _dc = re.match(r'(招·[\u4e00-\u9fff]+|招|问\s*\d|落实函|反馈|上会)', src)
+        body = qualify_cites(body, _dc.group(1).replace(' ', '') if _dc else None)
     if body.strip() in ('……', '') or src == '本案产出文件':
         raise ValueError('emp_missing：抽出正文/来源为空（禁写占位）')
     return body, src
@@ -303,7 +562,12 @@ def plans(root):
             # 2026-11-12 修（I-0235 配套）：补第 4 组「说明」列 —— 闸门 `guard_rewrite.py`
             #   需读该列判断该行是否**书面声明许双投**（`双投`／`两处均贴`／`双条目`／
             #   `准许多投`）。缺此字段时多目标行一律被硬拦，无法区分「有意双投」与「盲投」。
-            m = re.match(r'^\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|\s*(高|中高)\s*\|\s*([^|]*?)\s*\|?', ln)
+            # 2026-11-30 修（说明列恒读空）：原第 4 组用 `([^|]*?)` **惰性**量词，尾部 `\s*\|?`
+            #   可以匹配空 ⇒ 正则引擎永远取最短的组 4＝空串。实测 **全部映射表的「说明」列都读成空**
+            #   （`note 非空 0/186`），连带 `guard_rewrite` 的「双投」书面声明判据永久失效——
+            #   这就是 91 组多目标无一能声明双投、只能整组转待判的底因。
+            #   修：组 4 改**贪婪**，尾部限界去掉（多余列由后续 `[^|]` 自然截断，不参与解析）。
+            m = re.match(r'^\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|\s*(高|中高)\s*\|\s*([^|]*)', ln)
             if not m or '---' in m.group(1) or m.group(1).strip() in ('新案条目', '新案条目 '):
                 continue
             nt, field, grade = m.group(1).strip(), m.group(2).strip(), m.group(3)
@@ -315,7 +579,11 @@ def plans(root):
             #   2026-10-02 审计再修：字母位原写死 `[A-D]` ⇒ 与规范 §2.2「类 = A-D 句法族／
             #   **F-L-I 业务域**」不一致（全库实测 F322／I288／L305 处，占三类字母近半）
             #   ⇒ `W-AN0080-F01`／`-I03`／`-L10` 全被拒。放宽为 `[A-DFIL]`。
-            nc = re.match(r'^([A-Z]{1,2}-AN\d{4}-[A-DFIL]?\d{2})', nt)
+            # 2026-11-30 补（下批必修第 10 项 · PL/S 源条目整族不可执行）：源编号闸只认
+            #   `域-AN…`（案例层），而**体例向/招股书向条目**是主库形态 `PL-010326`／`S-010288`
+            #   ⇒ 映射表里 15 行（鼎佳精密全部 PL/S 行）永远进不了计划。实测全库仅此 15 行，
+            #   属该族唯一的存量，补上不致批量改库。
+            nc = re.match(r'^((?:[A-Z]{1,2}-AN\d{4}-[A-DFIL]?\d{2})|(?:(?:PL|WL|S)-\d{2}\d{4}))', nt)
             # 目标编号闸（2026-10-01 修 · D2①）：原 `r'\b([FLIWS]{1,2}-\d{2}\d{4})\b'` 有两处失效 ——
             #   ① `I-CL04-06`（CL 为字母）不匹配 ⇒ 第二批 11 条 I-CL 目标未被识别、只能手工回写（R-0066）；
             #   ② `\b` 在 `PL-010097` 的 `-01` 前不成立 ⇒ PL/S 形态同险。
@@ -336,14 +604,177 @@ def plans(root):
     return out
 
 
-def do_rewrite(root, apply_):
+_CARRIER_PREFIX = re.compile(r'(?:问\s*\d|第\s*\d+\s*轮(?:回复|问询)?|招·[\u4e00-\u9fff]{1,4}|招|落实函|反馈意见|反馈|上会)\s*P?\s*(?=\d)')
+
+# 尾部「载体＋页码」引注（2026-11-30 立）：`（招 P 16、42、43）`／`（问1 P 18）`／`（招 P 88—89）。`
+#   命中即认定 emp 自带来源，回写时不再追加 `（<来源>）`，避免 `（X）。（X）` 式重复。
+#   2026-12-01 修：原判据只认 `P\s*\d`，`（招 PAGE 64）` 这种长写法识别不出 ⇒ 判「无来源」⇒
+#   追加 `（招 P 64）` ⇒ 尾部 `（招 PAGE 64）。（招 P 64）`。存量实测 10 行。与 `FP16`／
+#   `P1071176` 同一族错：**按字面匹配、不按语义归一**。此处补 `PAGE` 长写法。
+_CITE_TAIL = re.compile(r'（[^（）]{1,60}?(?:(?:PAGE|P)\s*\d|\d\s*[-–—]\s*\d)[^（）]{0,40}）[。]?\s*$')
+
+
+def _norm_emp(s):
+    """幂等比较用的归一：去空白 ＋ `PAGE`→`P` ＋ 去载体前缀（`问1 P 182` ⇒ `182`）。
+
+    2026-11-30 立：`qualify_cites()` 会给裸页码补载体前缀，同一句在补丁前后抽出的 `emp`
+    必然不同（库内 `（P182-P184）` vs 本次 `（问1 P 182-问1 P 184）`），逐字比较即判「未写过」。
+    两侧同法归一后，引注体例差异不再影响「是否已入库」的判定；**只用于比较，不用于写入**。
+    实测 24 条待写中 22 条属此类假阴性（库内早已有同句、仅尾部引注不同），修后仅剩 2 条真新增。
+    """
+    s = re.sub(r'\s+', '', s)
+    s = s.replace('PAGE', 'P')
+    for _ in range(3):                      # 叠置载体（`第1轮回复 问1 P 182`）须多轮才剥净
+        t = _CARRIER_PREFIX.sub('', s)
+        if t == s:
+            break
+        s = t
+    s = re.sub(r'P(?=\d)', '', s)
+    return s
+
+
+# 块内实证行（用于二级判定「同义不同句」）：两种落库形态都认
+_EV_LINE = re.compile(r'^(?:- \*\*(?P<n1>[^*]{1,40}?)实证\*\*：'
+                      r'|> \*\*适用场景扩展 \d{4}-\d{2}-\d{2}（(?P<n2>[^*]{1,40}?)）\*\*：)'
+                      r'(?P<rest>.*)$')
+
+# 同义判定的近似阈值（必修 14）：首 30 字或标题近似达此值即视为疑同句
+_DUP_TH = 0.80
+
+# 截断残行替换开关（必修 19）：默认**关闭**。开启后，若块内已有同案的**截断副本**
+#   （实证句以 `……` 收尾、且是本条整句的前缀），则**就地把该行换成整句**，而非新增。
+#   语义覆盖既有实证属高危动作，只在明确知道「库里是截断版」时用 `--replace-trunc` 显式开启。
+REPLACE_TRUNC = False
+
+
+def _head30(s):
+    return re.sub(r'\s+', '', s)[:30]
+
+
+def _find_near_dup(block, case_name, title, emp):
+    """二级幂等判定：块内已有**同案**实证行，且标题或实证首 30 字近似 ⇒ 返回该行。
+
+    逐字判据（`_norm_emp`）抓不到「同一事实、措辞不同」的重复：库内实测积 161 行
+    （2026-11-30 清理，见 `state/同义重复清理_20261130.md`）。本函数只**报**不判：
+    同案同目标也可能并存**不同事实**（如「持股比例」与「一致行动人」），
+    故命中者不写盘、转人工，禁自动删并。
+    """
+    import difflib
+    t_new, e_new = _head30(title), _head30(emp)
+    for ln in block.split('\n'):
+        m = _EV_LINE.match(ln.strip())
+        if not m:
+            continue
+        seen = (m.group('n1') or m.group('n2') or '').strip()
+        if seen != case_name:
+            continue
+        rest = m.group('rest')
+        if ' —— ' in rest:
+            t_old, e_old = rest.split(' —— ', 1)
+        else:
+            t_old, e_old = rest, ''
+        rt = difflib.SequenceMatcher(None, _head30(t_old), t_new).ratio()
+        re_ = difflib.SequenceMatcher(None, _head30(e_old), e_new).ratio()
+        if max(rt, re_) >= _DUP_TH:
+            return ln.strip()
+    return None
+
+
+def _trunc_stem(s):
+    """实证句的「去引注、去空白、去尾省略号与句号」主干，用于判前缀关系。"""
+    s = _CITE_TAIL.sub('', s or '').strip().rstrip('。').rstrip()
+    s = re.sub(r'\s+', '', s)
+    return s.rstrip('…')
+
+
+def _trunc_pages(s):
+    return set(re.findall(r'\d+', s or ''))
+
+
+def _replace_trunc_target(lines, lo, hi, dup_text, new_emp, new_line=''):
+    """判「既有行是本条实证的**截断版**」：命中则返回其行下标，否则 None。
+
+    仅用于 `--replace-trunc` 显式模式。四条硬门（缺一不动）：
+      ① 既有行实证句以 `……` 收尾（截断标记）；
+      ② 去引注归一后，**既有句是新句的严格前缀**（允许相同——那说明旧行多挂了个假省略号）；
+      ③ **引注不得改变**（只补句子，不换出处）：旧行尾引注须与新行尾引注一致；
+      ④ 区块内命中唯一。
+    """
+    idxs = [k for k in range(lo, hi) if lines[k].strip() == dup_text]
+    if len(idxs) != 1:
+        return None
+    k = idxs[0]
+    m = _EV_LINE.match(lines[k].strip())
+    if not m:
+        return None
+    rest = m.group('rest')
+    if ' —— ' not in rest:
+        return None
+    old = rest.split(' —— ', 1)[1]
+    old_body = _CITE_TAIL.sub('', old).strip().rstrip('。').rstrip()
+    # 截断的两种形态：① 带 `……` 标记；② 句中即断（句尾无句末标点）。
+    #   ② 必是「严格前缀」才成立——完整句不可能成为另一句的前缀。
+    _ends_clean = bool(old_body) and old_body[-1] in '。！？…”」』'
+    if not old_body.endswith('……') and _ends_clean:
+        return None
+    stem, new = _trunc_stem(old_body), _trunc_stem(new_emp)
+    if not stem or not new.startswith(stem):
+        return None
+    # 引注门：比「旧行尾引注」与「将要写出的新行尾引注」**文本**，不是比页码集合。
+    #   新句末尾常无引注，回写器会照样追加 `（src）`——与旧行同一出处，属只补句子；
+    #   真正要拦的是换了出处（旧 `问2 P 41 至问2 P 44` vs 新 `问1 P 276`）。
+    _TAILP = re.compile(r'（[^（）]*）[。]?\s*$')
+    _o, _n = _TAILP.search(old), _TAILP.search(new_line or '')
+    if _o and _n:
+        _norm = lambda x: re.sub(r'\s+', '', x).replace('PAGE', 'P')
+        if _norm(_o.group(0)) != _norm(_n.group(0)):
+            return None
+    return k
+
+
+def _append_ledger(path, rows):
+    """追加写盘台账（CSV · utf-8-sig，Excel 直开）。
+    台账是**追加**的：每次 `--apply` 追加本次实际写入行，靠 `run`（时间戳）分组。
+    纪律：台账只记「已写盘」行，不记幂等跳过／待判——它的用途是**回答本批写了什么、
+    写到哪一卷哪一行**，不是全量计划表（计划表＝映射表，见 `plans()`）。
+    """
+    import csv
+    head = ['run', 'case', 'new', 'target', 'grade', 'date', 'volume', 'line']
+    d = os.path.dirname(path)
+    if d and not os.path.isdir(d):
+        os.makedirs(d, exist_ok=True)
+    new = not os.path.exists(path) or os.path.getsize(path) == 0
+    with io.open(path, 'a', encoding='utf-8-sig', newline='') as f:
+        w = csv.DictWriter(f, fieldnames=head)
+        if new:
+            w.writeheader()
+        for r in rows:
+            w.writerow({k: r.get(k, '') for k in head})
+
+
+def do_rewrite(root, apply_, overrides=None, ledger_path=None):
     files = target_files(root)
     idx = build_index(files)
     rows, pend = [], []
+    skipped_by_rule = 0
+    # 逐目标取句裁定表（2026-11-30 补 · 多目标唯一的合规出口）：
+    #   一句多目标被判据 A 拦下后，两种合法解——① 声明双投（映射表「说明」列）② **逐目标分别取句**。
+    #   ② 原先无落地通道（须手改源稿或手改库），实测卡住 91 组。此处读 `--overrides` JSON：
+    #     `[{"case":"九目化学","new":"I-AN0077-09","target":"I-110002","emp":"<该目标对应分段>","src":"问1 P 20"}]`
+    #   命中即**以裁定句替换**同组共用的首句；未命中的目标仍走原句 ⇒ 同组句子不再相同，判据 A 自然放行。
+    #   纪律：裁定表只由「逐目标取句」工具生成 + 人工复核后写入，禁手填无出处句。
+    _OVR = {}
+    for _o in (overrides or []):
+        _OVR[(_o['case'], _o['new'], _o['target'])] = _o
     for r in plans(root):
         title, seg = entry_text(r['dir'], r['new'])
         if not title:
             pend.append((r['case'], r['new'], 'source_missing'))
+            continue
+        # 裁定「不投」须在建索引**之前**判：目标编号在库内不存在（`target_not_in_library`）时，
+        #   原实现先判索引命中、走不到裁定表 ⇒ 已裁定不投的行仍留在待判里。
+        if (_OVR.get((r['case'], r['new'], r['target'])) or {}).get('skip'):
+            skipped_by_rule += 1
             continue
         # 唯一匹配门（2026-09-26 · 属「**定点定位类**」前置门）
         #   **恰好 1 处命中才改；0 处／多处一律转人工判定。**
@@ -360,12 +791,28 @@ def do_rewrite(root, apply_):
             pend.append((r['case'], r['new'],
                          'target_ambiguous:%s x%d（多处命中，须人工定目标）' % (r['target'], len(_hits))))
             continue
-        try:
-            body, src = sentence(seg)
-        except ValueError as e:
-            # 禁静默降级（2026-10-01）：抽不到正文即入待判清单，**绝不写占位符**。
-            pend.append((r['case'], r['new'], str(e)))
+        # 裁定优先于自动取句（2026-11-30 修）：原实现先跑 `sentence()` 再查裁定表，
+        #   而「回原文核载体」类裁定的对象恰恰是 `sentence()` **抛错**的那些行
+        #   （`src_no_code`）⇒ 裁定永远轮不到执行，49 条核出的载体一条也落不了地。
+        _ov = _OVR.get((r['case'], r['new'], r['target']))
+        if _ov and _ov.get('skip'):
+            # 裁定「不投」：映射表把一条证据挂到 2 个目标，其中次目标（表内标「强化/扩展」）
+            #   经判定未被该证据覆盖 ⇒ 本次不写。依据 `references/distill-methods.md`
+            #   「主题不贴宁可不写——错挂比不回写更严重」。**记录在裁定表里，不是静默丢弃。**
+            skipped_by_rule += 1
             continue
+        if _ov:
+            body, src = _ov['emp'].strip(), _ov['src'].strip()
+            if not body or not src:
+                pend.append((r['case'], r['new'], 'override_empty:%s' % r['target']))
+                continue
+        else:
+            try:
+                body, src = sentence(seg)
+            except ValueError as e:
+                # 禁静默降级（2026-10-01）：抽不到正文即入待判清单，**绝不写占位符**。
+                pend.append((r['case'], r['new'], str(e)))
+                continue
         r.update({'title': title, 'emp': body, 'src': src,
                   'file': _hits[0][0], 'line': _hits[0][1]})
         rows.append(r)
@@ -419,10 +866,18 @@ def do_rewrite(root, apply_):
     byfile = collections.defaultdict(list)
     for r in rows:
         byfile[r['file']].append(r)
-    written, skipped = 0, 0
+    written, skipped, replaced = 0, 0, 0
+    dup_suspect = []
+    # 写盘台账（2026-11-30 · 下批必修第 11 项）：原 `--apply` 只打印「写入 N 条」，
+    #   不落逐行台账 ⇒ 「本批 vs 历史」只能靠中高行的日期戳倒推，**高行无日期戳不可核**
+    #   （第 8 批收尾即因此留 37 行残差，只能写「约 37」）。此处对每条实际写入行留
+    #   「运行批次／案／新案条目／目标／grade／日期／卷／行号」，下批起可自动出拆分。
+    _RUN = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
+    ledger = []
     for p, rs in byfile.items():
         lines = read_text(p).split('\n')
         ins = collections.defaultdict(list)
+        repl = {}
         for r in rs:
             i = r['line']
             j = i + 1
@@ -436,26 +891,95 @@ def do_rewrite(root, apply_):
             #   门禁全绿（写入 0／跳过 247）但正文从未落库——属「防线存在≠生效」同族。
             #   修：改按**实证首句**判幂等（`add` 行内 `r['emp']` 逐字落盘 ⇒ 精确可比）；
             #   案名不再作判据。跨案同名句风险：首句含本案具体数值/主体，实测无同形。
-            if r['emp'] in _blk:
+            # 2026-11-30 修（幂等假阴性 ⇒ 同句写两遍）：判据原为**逐字相等**，而 v1.42.2 新增的
+            #   `qualify_cites()` 会给裸页码补载体前缀，同一句在新旧两次运行中抽出的 `emp` 不同：
+            #   库内已写 `（第 1 轮回复 P182-P184，行 7413-7460）`，本次抽出
+            #   `（第 1 轮回复 问1 P 182-问1 P 184，行 7413-7460）` ⇒ 判「未写过」，实测 19 条
+            #   会被重写一遍（正落在「超出计划的新增重复」这一类）。修：比较前**去空白＋去载体前缀**
+            #   （载体前缀＝问N／招／招·版本／落实函＋可选 P），两侧同法归一 ⇒ 引注体例差异不再影响判定。
+            #   语义边界：两句若仅引注不同即视为同句（同案同事实不重复入库），符合幂等本意。
+            if _norm_emp(r['emp']) in _norm_emp(_blk):
                 skipped += 1
                 continue
+            # 2026-11-30 立（必修 14 · 同义不同句）：逐字判据抓不到「同案同目标、措辞不同」的
+            #   同一事实——库内实测积 161 行此类冗余（本轮已清）。此处加二级判定：命中即
+            #   **不写盘**、计入 `dup_suspect` 转人工。宁可少写一行待判，不可静默写重一行：
+            #   同案同目标也可能并存不同事实，自动写会掩盖、自动删会误伤。
+            _dup = _find_near_dup(_blk, _case_name(r['case'], root), r['title'], r['emp'])
+            # 尾引注去重（2026-11-30 立）：`emp` 自身常以引注收尾（`…（招 P 16、42、43）。`），
+            #   原实现无条件再追加 `（<来源>）` ⇒ 落库成 `（招 P 16、42、43）。（招 P 16、42、43）`，
+            #   库内实测存量 148 行是此形。emp 已自带「载体＋页码」引注时**不再追加**（来源即该引注）。
+            _tail = '' if _CITE_TAIL.search(r['emp']) else '（%s）' % r['src']
             if r['grade'] == '高':
                 # 标签形态（2026-09-27 用户裁定固化）：`- **<案名>实证**：<标题> —— <本案实证首句>（<来源>）`
                 # 案名位取「登记案名」（案名规范表简称，与门禁 A4 同源），非自拟；本轮 246 行曾触发 A4 未按登记案名。
-                add = '- **%s实证**：%s —— %s（%s）' % (
-                    _case_name(r['case'], root), r['title'][:60], r['emp'], r['src'])
+                add = '- **%s实证**：%s —— %s%s' % (
+                    _case_name(r['case'], root), r['title'][:60], r['emp'], _tail)
             else:
-                add = '> **适用场景扩展 %s（%s）**：%s —— %s（%s）' % (
+                add = '> **适用场景扩展 %s（%s）**：%s —— %s%s' % (
                     datetime.date.today().isoformat(),
-                    _case_name(r['case'], root), r['title'][:60], r['emp'], r['src'])
-            ins[j - 1].append(add)
+                    _case_name(r['case'], root), r['title'][:60], r['emp'], _tail)
+            # 2026-12-01 立（必修 19 · 截断残行替换，**须 --replace-trunc 显式开启**）：
+            #   抽取器修复（`first_sentence` 不再 260 字硬截）后，同一源条目抽出的句子变长，
+            #   库内「半句」与队列「整句」不再逐字相等 ⇒ 落到上面的二级判定、积 169 条待判。
+            #   正解是**用完整版替换那半句**（不是新增、也不是丢弃）。默认关闭：语义覆盖既有实证
+            #   属高危动作，只在明确知道「库里是截断版」时开；四条硬门见 `_replace_trunc_target`。
+            if REPLACE_TRUNC:
+                _k = _replace_trunc_target(lines, i, j, _dup, r['emp'], add)
+                if _k is not None:
+                    repl[_k] = add
+                    replaced += 1
+                    continue
+            if _dup is not None:
+                dup_suspect.append({'case': _case_name(r['case'], root),
+                                    'new': r.get('new', ''), 'target': r['target'],
+                                    'volume': os.path.basename(p), 'exist': _dup})
+                continue
+            ins[j - 1].append((add, r))
+        # 替换先于插入执行：替换不改行数，插入才改；顺序反了会让插入位错位。
+        for _k, _line in repl.items():
+            lines[_k] = _line
+        _pos = sorted(ins)
         for pos in sorted(ins, reverse=True):
-            for add in ins[pos]:
+            for add, _r in ins[pos]:
                 lines.insert(pos + 1, add)
                 written += 1
-        if apply_ and ins:
-            write_text(p, '\n'.join(lines) + '\n')
-    print('写入 %d 条 ｜ 幂等跳过 %d 条 ｜ 写盘: %s' % (written, skipped, '是' if apply_ else '否（dry-run）'))
+        if apply_ and (ins or repl):
+            # 行号回填：降序插入会让**后插的低位行**把已插的高位行往下推，
+            #   故某 pos 处第 k 条最终行号（1-based）＝ pos+2+k + 更低 pos 的插入条数。
+            for pos in _pos:
+                _shift = sum(len(ins[q]) for q in _pos if q < pos)
+                for k, (add, _r) in enumerate(ins[pos]):
+                    ledger.append({
+                        'run': _RUN,
+                        'case': _case_name(_r['case'], root),
+                        'new': _r['new'],
+                        'target': _r['target'],
+                        'grade': _r['grade'],
+                        'date': datetime.date.today().isoformat(),
+                        'volume': os.path.basename(p),
+                        'line': pos + 2 + k + _shift,
+                    })
+            # 注意：**不要**再 + 尾换行。lines 由 `read_text(p).split('\n')` 得来，
+            #   原文若以换行结尾，末元素即空串，join 已原样还原；再加一个会逐次多出空行
+            #   （2026-12-01 实测：45 个文件各多 1 行）。
+            write_text(p, '\n'.join(lines))
+    print('写入 %d 条 ｜ 幂等跳过 %d 条 ｜ 截断替换 %d 条 ｜ 同义待判 %d 条 ｜ 写盘: %s'
+          % (written, skipped, replaced, len(dup_suspect), '是' if apply_ else '否（dry-run）'))
+    if replaced:
+        print('   ↳ 截断替换（--replace-trunc）：库内半句已换成整句 %d 行' % replaced)
+    if dup_suspect:
+        # 同义待判一律转人工：程序不判「是否同一事实」，只负责把候选摆出来
+        print('⚠ 同义待判（块内已有同案近似实证，未写盘；请核后二选一：改判新增／合并措辞）：')
+        for d in dup_suspect[:20]:
+            print('   %s → %s（%s） 案:%s' % (d['new'], d['target'], d['volume'], d['case']))
+            print('      既有：%s' % d['exist'][:110])
+        if len(dup_suspect) > 20:
+            print('   … 另 %d 条（已截断）' % (len(dup_suspect) - 20))
+    if apply_ and ledger:
+        _lp = ledger_path or os.path.join(root, 'state', '回写台账.csv')
+        _append_ledger(_lp, ledger)
+        print('   台账 %d 行 → %s' % (len(ledger), _lp))
     # 写后自检（判据 C，2026-11-12 · I-0235）：同一句在库内出现次数 > 计划处数 ⇒ 重复投放。
     #   只在 --apply 后跑：dry-run 时库内尚无本次写入，计数必然为 0，跑它无意义。
     if apply_:
@@ -547,8 +1071,16 @@ def main():
                     help='材料根（含各案目录；缺省＝<工作区根>/cases）。'
                          '库与 cases 分置时必传（如「工作区根/cases」）')
     ap.add_argument('--repair', action='store_true', help='只跑「回写行修复」模式')
+    ap.add_argument('--replace-trunc', action='store_true',
+                    help='把库内「截断半句」就地换成整句（默认关；四条硬门见 _replace_trunc_target）')
     ap.add_argument('--apply', action='store_true', help='实际写盘（缺省 dry-run）')
+    ap.add_argument('--overrides', default=None,
+                    help='逐目标取句裁定表 JSON（[{case,new,target,emp,src}]）；一句多目标组专用')
+    ap.add_argument('--ledger', default=None,
+                    help='写盘台账 CSV 路径（缺省＝<工作区根>/state/回写台账.csv；每次 --apply 追加）')
     a = ap.parse_args()
+    global REPLACE_TRUNC
+    REPLACE_TRUNC = bool(a.replace_trunc)
     root = a.methods_root
     if not os.path.isdir(os.path.join(root, METHODS_NAME)):
         print('[ENV-ERROR] 未找到方法论库: %s' % os.path.join(root, METHODS_NAME), file=sys.stderr)
@@ -562,7 +1094,11 @@ def main():
             return 2
         do_repair(root, a.apply, cr)
     else:
-        do_rewrite(root, a.apply)
+        _ovr = None
+        if a.overrides:
+            _ovr = json.load(io.open(a.overrides, encoding='utf-8'))
+            print('[overrides] %d 条逐目标取句裁定' % len(_ovr))
+        do_rewrite(root, a.apply, _ovr, a.ledger)
     print('\n下一步（强制）：① 回写清单销项 ② `daily_distill.py --refresh-index` '
           '③ `check_methods_health.py` 0 ERROR ④ `replay_gate_report.py` 四项门禁')
     return 0

@@ -135,7 +135,9 @@ def check_count_recon(ws):
             missing.append("%s-%s" % key)
             continue
         t = io.open(p, encoding="utf-8", errors="replace").read()
-        got = len(re.findall(r"^### 拟：", t, re.M))
+        # 双形态探针（1.42.18）：S7-a 写终号会把 `### 拟：标题` 改写为 `### PL-010343｜标题`，
+        # 只认「拟：」会让**写终号之后**的复检一律报「拟 0 ≠ 分配 N」（假阳性）。
+        got = len(re.findall(r"^### (?:拟[:：]|(?:PL|S)-\d{2}\d{4}[｜|])", t, re.M))
         if got != want[key]:
             bad.append("%s-%s 拟 %d ≠ 分配 %d" % (key[0], key[1], got, want[key]))
 

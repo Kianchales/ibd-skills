@@ -141,6 +141,9 @@ PAGE_TOK_RX = re.compile(r"(?:PAGE|P)\s*(\d+)(?:\s*[-–—~至]\s*(\d+))?")
 BLOCK_RX = re.compile(r"^### ", re.M)
 MIN_LIT = 3      # 「提案复验」的证据强度下限：命中字面量少于此数只算「弱证据」，不得判「验过」
 PAGE_TOL = 5     # 「邻近命中」容差（页）：标注页 ± 该页数内字面量**全部**命中 ⇒ 判「**件对、页码小偏**」。
+PAGE_MAX = 2000  # 页码上限：IPO 材料最长不过千页。>`PAGE_MAX` 的「P+数字」是**证书号／专利号**
+                 #   （`P1003586`＝软著登记号、`P10649R2M`＝CRCC 认证号），入库实测 808 处（占出处 0.9%）。
+                 #   不设上限会拿不存在的页去比对，产出「验不过」的假失败。
                  #   立项理由：标注写的是「大意在这几页」，而旧判据要求「**标注那一页逐字对上**」——
                  #   两者精度不同，判据更严的一方会把**正确标注**判成失败（实测：标注 `P184-185`
                  #   而数字实在 172~186 页者成批出现）。**是判据过严，不是数据无效。**
@@ -554,6 +557,8 @@ def _propose_bare_impl(block, preceding, head, label, picked):
     for _a, _b in PAGE_TOK_RX.findall(label):
         _a = int(_a)
         _b = int(_b) if _b else _a
+        if _a > PAGE_MAX or _b > PAGE_MAX:
+            continue
         pages.extend(range(_a, _b + 1) if _b - _a <= 60 else [_a])
     if not pages:
         return (None, "无页码", "", 0, 0, "", "")
@@ -659,6 +664,8 @@ def propose_bare(block, preceding, head, label, pos=None):
     for _a, _b in PAGE_TOK_RX.findall(label):
         _a = int(_a)
         _b = int(_b) if _b else _a
+        if _a > PAGE_MAX or _b > PAGE_MAX:
+            continue
         _pages.extend(range(_a, _b + 1) if _b - _a <= 60 else [_a])
     if not _pages or len(_usable) < MIN_LIT:
         return r

@@ -79,7 +79,7 @@
 
 | 有备份（落点统一） | 无备份 |
 |---|---|
-| `b_fmt_unify.py`／`normalize_case_names.py`／`split_domains.py`／`split_domain_by_family.py`／`sync_cases_md.py` | `apply_rewrite.py`／`apply_case_no.py`／`backfill_volume_refs.py`／`fix_volume_case_by_segment.py`／`normalize_pl_s.py` |
+| `b_fmt_unify.py`／`normalize_case_names.py`／`split_domains.py`／`split_domain_by_family.py`／`sync_cases_md.py` | `apply_rewrite.py`／`apply_case_no.py`／`backfill_volume_refs.py`／`fix_volume_case_by_segment.py`／`normalize_pl_s.py`／`insert_entries.py`（S7-a 落新增·写后自证）／`guard_case_write.py`（归属校验＋写前备份） |
 
 **样板实现** ＝ `normalize_case_names.py:219-223`：落点 `archive/methods/backups/pre-<工具>-YYYYMMDD/` ＋ 写前**双 CR 检查** ＋ **行数守恒断言**（不守恒即 ABORT）。
 
