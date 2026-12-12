@@ -91,7 +91,7 @@ CHECK_REGISTRY = [
     {"id": "punct_usage", "group": "text", "name": "标点用法（数值范围浪纹线/省略号并禁/表下注末尾句号）", "severity": "MEDIUM"},
     {"id": "abbr", "group": "text", "name": "释义简称统一（含未定义使用检出）", "severity": "MEDIUM"},
     {"id": "titles", "group": "text", "name": "引用名称（书名号内文件/法规名）", "severity": "MEDIUM"},
-    {"id": "geo", "group": "text", "name": "国家/城市表述合规（外部清单）", "severity": "HIGH"},
+    {"id": "geo", "group": "text", "name": "敏感词与表述合规（外部清单）", "severity": "HIGH"},
     {"id": "table_font", "group": "table", "name": "表格字号体系（五号/小五）", "severity": "HIGH"},
     {"id": "table_align", "group": "table", "name": "表格数字右对齐", "severity": "MEDIUM"},
     {"id": "table_empty", "group": "table", "name": "表格空单元格", "severity": "LOW"},

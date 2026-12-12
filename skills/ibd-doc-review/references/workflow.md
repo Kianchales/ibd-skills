@@ -262,7 +262,7 @@ python scripts/check_content.py --input <docx> --checks geo,table_na    # 指定
 | | 中英文标点（前后字符判定） | HIGH | 中文语境里夹半角引号 `"`／半角括号 `()` 等 |
 | | 标点用法（数值范围/省略号/表下注句号） | MED | 数值范围短横线 vs 浪纹线（**仅提示、不阻断**）、省略号写法、表下注末尾句号 |
 | | 释义简称统一（冲突/前置使用/疑似未定义复用/引号风格） | MED-LOW | 定义对提取+前后位置比对+括号短语频次分析 |
-| | 国家城市表述合规（--geo-file 外部敏感词清单驱动） | HIGH | 清单命中即报，出现次数与首现上下文 |
+| | 敏感词与表述合规（--geo-file 外部清单驱动·地理/政治涉军/经贸/涉疫四类） | HIGH | 清单命中即报，出现次数与首现上下文 |
 | **表格类 table** | 字号体系：全表五号（10.5pt），放不下可用小五（9pt），其余违规 | HIGH | 单元格 w:sz 扫描（21/18 合法） |
 | | 表格数字右对齐 | MEDIUM | 数值单元格段落 jc 校验 |
 | | 空单元格 | LOW(提示) | 空单元格统计（不计入问题数；已排除 vMerge 续格） |
@@ -372,7 +372,7 @@ python scripts/deliver_gate.py --docx <修订稿.docx> --revised --expect-revise
 
 > - **只读**，适用任意投行 Word；`check_content.py --input <docx>`（模块 content_common／content_text／content_table），出 `<input>_格式核对报告.md`。
 > - **两组**：文字 **8** 项 ＋ 表格 **4** 项，按 HIGH/MEDIUM/LOW 分级；**明细矩阵 → [workflow.md](references/workflow.md) §二**（项名与严重度判据以该矩阵为准，本页不复制）。
-> - **边界**：本模式查格式层自洽；**数值自洽**与内容质量溯源归 `ibd-quality-gates`；敏感词与地理清单 → [sensitive-terms.json](references/sensitive-terms.json)。
+> - **边界**：本模式查格式层自洽；**数值自洽**与内容质量溯源归 `ibd-quality-gates`；敏感词与表述清单 → [sensitive-terms.json](references/sensitive-terms.json)。
 
 ### 5. 批注与修订复核交付模式（规范 + 只读校验）
 

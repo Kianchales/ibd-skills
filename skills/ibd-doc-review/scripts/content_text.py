@@ -486,8 +486,8 @@ def load_geo_rules(geo_file):
 
 
 def check_geo(doc_text, geo_rules):
-    """国家/城市表述合规：清单驱动，pattern 支持 JSON 正则；CRITICAL=HIGH，
-    IMPORTANT=MEDIUM，MINOR=LOW。逐处命中报告位置与上下文。"""
+    """敏感词与表述合规（地理＋政治/涉军/经贸四类）：清单驱动，pattern 支持 JSON 正则；
+    CRITICAL=HIGH，IMPORTANT=MEDIUM，MINOR=LOW。逐处命中报告位置与上下文。"""
     issues = []
     for rule in (geo_rules or []):
         try:
@@ -505,7 +505,7 @@ def check_geo(doc_text, geo_rules):
             snippet = doc_text[ctx_l:m.end() + 14].replace("\n", "")
             loc = f"全文（首现于「…{snippet[:30]}…」）" if shown == 0 else f"全文（第 {shown + 1} 处）"
             issues.append(Issue(
-                "geo", "国家/地区表述合规", loc,
+                "geo", "敏感词与表述合规", loc,
                 m.group(0)[:40],
                 f"{rule.get('level')}级：{rule.get('note', '')}（累计 {len(matches)} 处）".strip(),
                 rule.get("suggestion", ""), severity))

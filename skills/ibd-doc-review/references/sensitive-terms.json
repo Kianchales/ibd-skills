@@ -1,92 +1,326 @@
 [
   {
-    "pattern": "台湾.*国家",
+    "pattern": "台湾(?!地区)[^。\\n]{0,12}国家|国家[^。\\n]{0,4}台湾(?!地区)",
     "level": "CRITICAL",
-    "note": "将台湾列为国家",
+    "note": "【涉台】将台湾列为国家（限定同句、排除「台湾地区…国家…」跨现误报）",
     "suggestion": "必须表述为「中国台湾地区」，严禁并列或等同为国家"
   },
   {
     "pattern": "中华民国",
     "level": "CRITICAL",
-    "note": "严禁使用",
+    "note": "【涉台】严禁使用",
     "suggestion": "删除该称谓；涉及历史语境须按规定表述并报合规审核"
   },
   {
     "pattern": "台湾政府",
     "level": "CRITICAL",
-    "note": "应称台湾当局",
+    "note": "【涉台】应称台湾当局",
     "suggestion": "改为「台湾当局」"
   },
   {
     "pattern": "台湾总统",
     "level": "CRITICAL",
-    "note": "严禁使用",
+    "note": "【涉台】严禁使用",
     "suggestion": "改为「台湾地区领导人」"
   },
   {
     "pattern": "福摩萨|福尔摩沙",
     "level": "CRITICAL",
-    "note": "禁用称谓",
+    "note": "【涉台】禁用称谓",
     "suggestion": "统一表述为「中国台湾」或「台湾地区」"
   },
   {
     "pattern": "(?<!业务)(?<!数据)(?<!技术)(?!<数字化)中台(?!湾)",
     "level": "CRITICAL",
-    "note": "中台并列表述（已排除「台湾」及「业务/数据中台」等技术词）",
+    "note": "【涉台】中台并列表述（已排除「台湾」及「业务/数据中台」等技术词）",
     "suggestion": "改为「大陆与台湾地区」等规范并列表述"
   },
   {
     "pattern": "中港",
     "level": "CRITICAL",
-    "note": "中港并列不当",
+    "note": "【涉港澳】中港并列不当",
     "suggestion": "改为「内地与香港」「中国香港」等规范表述"
   },
   {
     "pattern": "两岸三地",
     "level": "CRITICAL",
-    "note": "禁用提法",
+    "note": "【涉台】禁用提法",
     "suggestion": "改为「两岸暨港澳」等规范表述"
   },
   {
     "pattern": "(?<!中国)台湾(?!地区)",
     "level": "IMPORTANT",
-    "note": "「台湾」未加「中国」限定前缀",
+    "note": "【涉台】「台湾」未加「中国」限定前缀",
     "suggestion": "首次出现及关键场合应表述为「中国台湾」或「台湾地区」（排除已带限定的情况）"
   },
   {
     "pattern": "Mainland China",
     "level": "IMPORTANT",
-    "note": "英文不规范表述",
+    "note": "【涉台】英文不规范表述",
     "suggestion": "改为 the Chinese mainland 或 China's mainland"
   },
   {
     "pattern": "港澳台游客来华",
     "level": "IMPORTANT",
-    "note": "港澳台同胞来大陆不应表述为来华",
+    "note": "【涉港澳台】港澳台同胞来大陆不应表述为来华",
     "suggestion": "改为「港澳台游客来大陆/内地」"
   },
   {
     "pattern": "一中各表",
     "level": "IMPORTANT",
-    "note": "不得提及的表述",
+    "note": "【涉台】不得提及的表述",
     "suggestion": "删除该表述"
   },
   {
     "pattern": "中央(?!处理器)(?!.*台湾)",
     "level": "MINOR",
-    "note": "含「中央」的台湾机构未加引号",
+    "note": "【涉台】含「中央」的台湾机构未加引号",
     "suggestion": "涉台机构名称中的「中央」等字样建议加引号，请结合上下文核实"
   },
   {
     "pattern": "国立(?!.*台湾)",
     "level": "MINOR",
-    "note": "含「国立」的台湾机构未加引号",
+    "note": "【涉台】含「国立」的台湾机构未加引号",
     "suggestion": "涉台教育科研机构的「国立」字样建议加引号"
   },
   {
     "pattern": "中华台北",
     "level": "MINOR",
-    "note": "体育等特定场合外的表述",
+    "note": "【涉台】体育等特定场合外的表述",
     "suggestion": "一般场合应称「中国台北」"
+  },
+  {
+    "pattern": "中国台湾省",
+    "level": "MINOR",
+    "note": "【涉台】称谓层级不统一——招股书通稿宜统一用「中国台湾」「台湾地区」；引述官方原文可放行",
+    "suggestion": "统一为「中国台湾」或「台湾地区」"
+  },
+  {
+    "pattern": "台积电",
+    "level": "IMPORTANT",
+    "note": "【涉台】涉台企业简称未加限定",
+    "suggestion": "首次出现用全称「中国台湾积体电路制造股份有限公司」，其后可用简称"
+  },
+  {
+    "pattern": "台交所",
+    "level": "IMPORTANT",
+    "note": "【涉台】涉台机构简称未加限定",
+    "suggestion": "改为「中国台湾证券交易所」"
+  },
+  {
+    "pattern": "两岸关系",
+    "level": "IMPORTANT",
+    "note": "【涉台】政治议题表述，招股书不作论述",
+    "suggestion": "删除；涉经营事实按「中国大陆与台湾地区业务往来」客观表述"
+  },
+  {
+    "pattern": "(?<!中国)香港",
+    "level": "IMPORTANT",
+    "note": "【涉港澳】「香港」作为地域未加「中国」限定",
+    "suggestion": "地域表述改「中国香港」；「香港联交所」「香港法例」等专有名称核对后放行"
+  },
+  {
+    "pattern": "(?<!中国)澳门",
+    "level": "IMPORTANT",
+    "note": "【涉港澳】「澳门」作为地域未加「中国」限定",
+    "suggestion": "地域表述改「中国澳门」；专有名称核对后放行"
+  },
+  {
+    "pattern": "中国国内",
+    "level": "MINOR",
+    "note": "【地域】主体地域表述不规范",
+    "suggestion": "改「中国境内」或「我国」；涉及境内境外对比时统一口径"
+  },
+  {
+    "pattern": "中国境内",
+    "level": "MINOR",
+    "note": "【地域】释义提示——核对释义章是否对「中国境内」单列定义、或隐含排除港澳台；正文泛指可放行",
+    "suggestion": "释义章删去该定义或改为「中华人民共和国境内（不含港澳台）」规范表述"
+  },
+  {
+    "pattern": "中国制造2025",
+    "level": "CRITICAL",
+    "note": "【政策敏感】涉境外贸易管制清单的高敏政策表述",
+    "suggestion": "删除；涉产业政策按官方文件原名引述"
+  },
+  {
+    "pattern": "(?:千人|万人)计划",
+    "level": "CRITICAL",
+    "note": "【政策敏感】境外人才计划相关敏感表述（含「××区高层次人才千人计划」等衍生写法）",
+    "suggestion": "删除；涉人才引进按「省级/国家级人才计划」泛化表述或引述批文原文"
+  },
+  {
+    "pattern": "军民融合(?!产业投资基金)",
+    "level": "IMPORTANT",
+    "note": "【涉军】涉军敏感表述（已排除「国家军民融合产业投资基金」等主体全称）",
+    "suggestion": "删除或改为「国防科技工业配套」等客观表述"
+  },
+  {
+    "pattern": "军民并行|军民并重",
+    "level": "IMPORTANT",
+    "note": "【涉军】涉军敏感表述",
+    "suggestion": "删除"
+  },
+  {
+    "pattern": "武器装备",
+    "level": "IMPORTANT",
+    "note": "【涉军】涉军产品表述",
+    "suggestion": "删除或改为「产品」「装备」；确属涉军业务按主管部门批文口径表述"
+  },
+  {
+    "pattern": "保密资质",
+    "level": "MINOR",
+    "note": "【涉军】涉军涉密资质表述——须核对是否已获准披露",
+    "suggestion": "删除具体资质名称，改为「相关资质」"
+  },
+  {
+    "pattern": "自主可控",
+    "level": "IMPORTANT",
+    "note": "【政策敏感】产业政策导向表述，易被解读为规避管制的技术自主宣称",
+    "suggestion": "删除，改为可核验的技术指标与知识产权客观陈述"
+  },
+  {
+    "pattern": "信创",
+    "level": "IMPORTANT",
+    "note": "【政策敏感】「信息技术应用创新」政策简称",
+    "suggestion": "删除；涉业务领域按产品类别客观分类"
+  },
+  {
+    "pattern": "02专项",
+    "level": "IMPORTANT",
+    "note": "【政策敏感】国家科技重大专项敏感指称",
+    "suggestion": "删除；涉科研项目按批复文件全称引述"
+  },
+  {
+    "pattern": "重大科研项目",
+    "level": "MINOR",
+    "note": "【政策敏感】本身合规，但常与涉密专项、国家专项伴生",
+    "suggestion": "核对上下文是否涉未公开专项；可泛化为「政府科研项目」"
+  },
+  {
+    "pattern": "延链补链|强链延链|强链补链|补链延链",
+    "level": "IMPORTANT",
+    "note": "【政策敏感】产业链政策口号式表述",
+    "suggestion": "删除，改为产业链环节的客观描述"
+  },
+  {
+    "pattern": "实体清单",
+    "level": "IMPORTANT",
+    "note": "【经贸表述】境外出口管制清单表述",
+    "suggestion": "删除；确需披露影响时改为「境外贸易管制措施」并量化影响"
+  },
+  {
+    "pattern": "国际制裁",
+    "level": "IMPORTANT",
+    "note": "【经贸表述】制裁相关表述",
+    "suggestion": "删除或改为「国际贸易限制措施」"
+  },
+  {
+    "pattern": "卡脖子",
+    "level": "IMPORTANT",
+    "note": "【经贸表述】口语化技术封锁表述",
+    "suggestion": "删除，改为「关键技术环节对外依赖」等客观表述"
+  },
+  {
+    "pattern": "进口替代",
+    "level": "IMPORTANT",
+    "note": "【经贸表述】贸易政策导向表述",
+    "suggestion": "删除或改为「实现同类产品自产」等客观事实陈述"
+  },
+  {
+    "pattern": "国产替代",
+    "level": "IMPORTANT",
+    "note": "【经贸表述】政策导向表述",
+    "suggestion": "删除或改为「实现同类产品自产」等客观事实陈述"
+  },
+  {
+    "pattern": "国产化(?:率)?",
+    "level": "IMPORTANT",
+    "note": "【经贸表述】国产化率指标无统一口径，且属政策导向表述",
+    "suggestion": "删除；确需披露按可核验的自产比例口径并注测算依据"
+  },
+  {
+    "pattern": "国产(?![替代化])",
+    "level": "MINOR",
+    "note": "【经贸表述】宽泛词——「国产」用于描述自身产品易被要求删改（已排除「国产替代」「国产化」）",
+    "suggestion": "核对是否需改为「自产」「境内生产」；引述他方原文可放行"
+  },
+  {
+    "pattern": "产能过剩",
+    "level": "IMPORTANT",
+    "note": "【经贸表述】行业景气负面判断，易构成对发行人不利的行业断言",
+    "suggestion": "删除；改为供需与开工率的可核验数据陈述"
+  },
+  {
+    "pattern": "内卷",
+    "level": "IMPORTANT",
+    "note": "【经贸表述】口语化竞争描述",
+    "suggestion": "删除，改为「行业竞争加剧」等客观表述"
+  },
+  {
+    "pattern": "经济低迷",
+    "level": "IMPORTANT",
+    "note": "【经贸表述】宏观景气负面判断",
+    "suggestion": "删除或改为引述权威统计数据的客观描述"
+  },
+  {
+    "pattern": "中美贸易摩擦",
+    "level": "IMPORTANT",
+    "note": "【经贸表述】将经贸问题政治化表述",
+    "suggestion": "改为「国际贸易争端」；风险因素处宜用「国际贸易政策变动风险」"
+  },
+  {
+    "pattern": "国际贸易摩擦",
+    "level": "IMPORTANT",
+    "note": "【经贸表述】同上",
+    "suggestion": "改为「国际贸易政策变动」"
+  },
+  {
+    "pattern": "贸易战",
+    "level": "IMPORTANT",
+    "note": "【经贸表述】同上",
+    "suggestion": "改为「贸易争端」"
+  },
+  {
+    "pattern": "加征关税",
+    "level": "IMPORTANT",
+    "note": "【经贸表述】具体贸易措施表述，易被读作政治性判断",
+    "suggestion": "改为「关税政策变动」，并在风险因素中量化影响"
+  },
+  {
+    "pattern": "关税政策",
+    "level": "MINOR",
+    "note": "【经贸表述】本身合规，常与「加征关税」「贸易战」伴生",
+    "suggestion": "核对上下文是否夹带政治性表述；境外销售章节的客观披露可放行"
+  },
+  {
+    "pattern": "贸易制裁",
+    "level": "IMPORTANT",
+    "note": "【经贸表述】制裁相关表述",
+    "suggestion": "删除或改为「国际贸易限制措施」"
+  },
+  {
+    "pattern": "俄乌(?:战争|危机|冲突|局势)",
+    "level": "IMPORTANT",
+    "note": "【经贸表述】地缘政治冲突表述",
+    "suggestion": "改为「国际局部政治军事冲突」"
+  },
+  {
+    "pattern": "(?:新冠)?疫情(?:大范围)?爆发|新冠疫情",
+    "level": "MINOR",
+    "note": "【涉疫】疫情表述——夸大式写法（「大范围爆发」）须改，规范表述可放行",
+    "suggestion": "改为「受新冠疫情影响」等中性表述"
+  },
+  {
+    "pattern": "核酸",
+    "level": "MINOR",
+    "note": "【涉疫】涉疫业务表述——须核对是否需删除；生物医药主业的技术描述可放行",
+    "suggestion": "删除与主业无关的涉疫表述"
+  },
+  {
+    "pattern": "专项资金",
+    "level": "MINOR",
+    "note": "【经贸表述】政府补助章节常见且合规——核对是否指向未公开的专项支持",
+    "suggestion": "改为「政府补助」；确需披露按批文名称引述"
   }
 ]

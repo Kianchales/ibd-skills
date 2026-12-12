@@ -17,7 +17,7 @@ description: >
   触发词：「按招股书样式」「招股书排版」「按反馈回复样式」「问询回复格式」「核对格式」「格式自查」
   「校验批注」「校验修订」「检查项声明」「工作区怎么建」
   「复核这份文件」「全套复核」「全文复核」「核一遍」「过一遍这份稿子」「文档质检」
-version: 0.81.2
+version: 0.82.0
 agent_created: true
 ---
 # ibd-doc-review（IBD 投行格式复核）
@@ -62,7 +62,7 @@ agent_created: true
 | **读取前置** | 读源 docx 前先探 `w:ins`／`w:del`／`word/comments.xml`——命中即按「接受全部修订＋剔除全部批注」取终稿并标注；**禁对源文件写操作** |
 | **落位前置** | 核 1 份 ⇒ 源同级 `<文件名>_复核/`；核 ≥2 份 ⇒ 五层作业区（`new_workspace.py`）；**同一文档多版本算 1 个对象** |
 
-> **禁词红线** [banned-terms.json](references/banned-terms.json)（按 `--scenario` 装载，改 json 即生效）｜**敏感词与地理** [sensitive-terms.json](references/sensitive-terms.json)（格式核对时装载）。
+> **禁词红线** [banned-terms.json](references/banned-terms.json)（按 `--scenario` 装载，改 json 即生效）｜**敏感词与表述** [sensitive-terms.json](references/sensitive-terms.json)（格式核对时装载）。
 > 链路细则 → [pipeline.md](references/pipeline.md)｜声明单与查什么 → [check-scope.md](references/check-scope.md)｜读取口径 → [read-docx.md](references/read-docx.md)、`extract_final_text.py`｜落位 → [workspace-layout.md](references/workspace-layout.md)
 
 ## 三、路由
@@ -78,7 +78,7 @@ agent_created: true
 
 ## 资源索引
 
-模板在 `assets/templates/`（**改模板＝定制输出**）：`报告模板.docx`（招股书/报告）｜`反馈回复样式.docx`（问询回复）｜`表格模板.docx`（三线表 a6／单位 a5／备注 a4）。样式 ID 全表、字体字号与缩进间距 → [style-map.md](references/style-map.md)；禁词红线 [banned-terms.json](references/banned-terms.json)（改 json 即生效）｜敏感词与地理 [sensitive-terms.json](references/sensitive-terms.json)。
+模板在 `assets/templates/`（**改模板＝定制输出**）：`报告模板.docx`（招股书/报告）｜`反馈回复样式.docx`（问询回复）｜`表格模板.docx`（三线表 a6／单位 a5／备注 a4）。样式 ID 全表、字体字号与缩进间距 → [style-map.md](references/style-map.md)；禁词红线 [banned-terms.json](references/banned-terms.json)（改 json 即生效）｜敏感词与表述 [sensitive-terms.json](references/sensitive-terms.json)。
 
 ## 边界与协作
 
