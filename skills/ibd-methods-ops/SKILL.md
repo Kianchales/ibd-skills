@@ -3,9 +3,9 @@ name: ibd-methods-ops
 slug: ibd-methods-ops
 displayName: IBD 方法论学习与维护
 description: 方法论知识库「生产 + 维护」双域全流程。生产域=案例蒸馏沉淀（选材→材料准备→三专家并行蒸馏→写作角色综合成文→共通点蒸馏→沉淀入库→索引刷新→护栏校验），触发词「执行蒸馏学习XX次」「蒸馏学习XX次」；维护域=方法论库结构健康（护栏体检/编号归一/去重/修复工具箱），触发词「方法论体检」「方法论治理」「库结构检查」。方法论库路径可配置（METHODS_ROOT），知识库后端可配；支持单用户模式（默认）与团队模式（可选）。
-summary: 方法论知识库「学习（产知识）+ 维护（保健康）」一体化——案例蒸馏沉淀新方法论 + 库结构健康护栏 + 随包脚本工具链（36 个），路径与知识库后端可配置。
+summary: 方法论知识库「学习（产知识）+ 维护（保健康）」一体化——案例蒸馏沉淀新方法论 + 库结构健康护栏 + 随包脚本工具链（35 个），路径与知识库后端可配置。
 agent_created: true
-version: 1.42.20
+version: 1.42.26
 ---
 
 # ibd-methods-ops
@@ -63,7 +63,7 @@ version: 1.42.20
 | **S3** 材料准备 | 主理人（可选脚本） | ①只读最新稿（注册稿＞上会稿＞申报稿，同 stage 取披露最新）②每轮回复只读最新版 → 生成**财务／法律／行业三包**（S4 输入降约 2/3） | 附 A §S3 |
 | **S3.5** 旧条目预取 | 主理人 | 按 **28Q 问题域** ＋ 行业类预取 5-10 条旧条目（编号＋标题＋一行摘要）注入阅读包头部；S4 产出自带关系标注 | §S3.5 |
 | **S4** 三专家并行蒸馏 | 财务/法律/行业专家 | 三段式产出落 `产出_<维度>_蒸馏.md`；**派单必附三项**（页码口径＋引注四禁 §S4-0、**字段名白名单** §S4-0B、**已检族清单** §S4-0C）；**S4.5 门禁** `check_expert_output.py` **0 FAIL 才进 S5** | §S4（门禁 §S4.5） |
-| **S5** 综合成文 ＋ 写作范式 | 写作角色 | **五步提炼法**综合三方 ＋ 亲读原文提炼「投行语言」词汇句法库 → 通用 ＋ 行业方法论（单案范式七节骨架）；三轨产出后跑 `normalize_pl_s.py` **归一 PL/S 编号**（族内连续·零撞号·幂等）；**成稿写入前必跑 `guard_case_write.py --target <稿> --owner <成员>`**（归属校验＋写前备份，异 owner 拒写 rc=1） | §S5 |
+| **S5** 综合成文 ＋ 写作范式 | 写作角色 | **五步提炼法**综合三方 ＋ 亲读原文提炼「投行语言」词汇句法库 → 通用 ＋ 行业方法论（单案范式七节骨架）；三轨产出后跑 `normalize_pl_s.py` **归一 PL/S 编号**（族内连续·零撞号·幂等）；**成稿写入前必跑 `guard_case_write.py --target <稿> --owner <成员>`**（归属校验＋写前备份，异 owner 拒写 rc=1）；自评须并列**机检读数**（灰区／正文拆分） | §S5 |
 | **S5.5** 模拟回复演练 | 写作角色 | 独立撰写 → 回查原文补齐 → 与真实回复对比，**差距清单 ≥3 条**并写回 | §S5.5 |
 | **S6** 共通点蒸馏 | 主理人（可委写作角色） | **S6a 轻量映射 ≤50 行每轮必做**（校验＋补漏＋定稿分级）；「本次＋历史未复盘」≥10 触发 **S6b**——**触发即全量重写，禁轻量→全量两段式** | §S6 |
 | **S7** 沉淀入库 | 主理人 | 落库 ＋ **回写池三过滤**（复现 2 次即并入／冲突改旧／用户裁定再裁定）→ `guard_rewrite.py` 闸门 → `apply_rewrite.py` 回写（高→实证区／中高→独立段；`--apply` 自动追加 `state/回写台账.csv` 逐行台账）→ **`insert_entries.py --apply` 按终号落新增（写后自证，缺一条 rc=1）** → `refresh_index.py` **必刷索引** → `check_methods_health.py` **0 ERROR** ＋ `check_index_locator.py` 抽查 12 条行号 → **待补学销项**；任一不过转维护域 | 附 A §S7 ＋ [entry-contract.md](references/entry-contract.md) 附：S7 回写执行纪律 |
@@ -85,7 +85,7 @@ version: 1.42.20
 
 > **全库编号迁移踩坑实录**（案号 2→4 位化：正则 `\b` 汉字漏匹配／迁移脚本幂等／表行国标码误伤／四门复验）→ [govern/fix-tools.md](references/govern/fix-tools.md) 附。
 
-## 随包脚本（36 个 · 参数与 §执行目录约定 同）
+## 随包脚本（35 个 · 参数与 §执行目录约定 同）
 
 > **计数口径**：36 ＝ `scripts/*.py`（用户面可执行，不含 `scripts/_lib/` 内部模块）；`add_fm_single.py` 已随「单份细分版」载体停用 ⇒ **在用 35 个**。计数由护栏「文档计数一致性」项对账。**逐条用途与命令形态** → [methods-guide.md](references/methods-guide.md) 附：脚本全量清单。
 > **适用范围**：面向 **A 档（文件型）库**（索引与体检基于文件，Markdown 载体同构）；**B 档（检索型）**下索引类脚本不适用（结构由连接器管理）。
@@ -94,7 +94,7 @@ version: 1.42.20
 |---|---|
 | **索引体系** | `parse_titles`／`gen_index`／`gen_toc`／`gen_entry`／`refresh_index`（一键编排）／`gen_refgraph`／`gen_schema`（库内 `SCHEMA.md`）／`check_index_idempotent`／`gen_source_map`（材料变更后跑） |
 | **落库与门禁** | `update_expert_md`／`check_expert_output`（S4.5 门禁）／`gen_replay_worksheet`／`check_entry_contract`／`replay_gate_report`／`check_evidence`（溯源·门禁外只报不改）／`gen_recon_anchors`／`check_index_locator` |
-| **维护域** | `snapshot_entries`（改动前后快照 diff）／`check_methods_health`／`add_frontmatter`／`add_fm_single`（已退役）／`b_fmt_unify`／`c_scale_dedup`／`normalize_case_names`／`apply_case_no`／`backfill_volume_refs`／`fix_volume_case_by_segment`／`sync_cases_md`／`log_event` |
+| **维护域** | `check_methods_health`／`add_frontmatter`／`add_fm_single`（已退役）／`b_fmt_unify`／`c_scale_dedup`／`normalize_case_names`／`apply_case_no`／`backfill_volume_refs`／`fix_volume_case_by_segment`／`sync_cases_md`／`log_event` |
 | **库演进** | `split_domains`／`split_domain_by_family`（按族外置）／`normalize_pl_s`／`apply_rewrite`（S7 回写）／`insert_entries`（**S7-a 落新增·写后自证**） |
 
 - **书写契约**：条目实证项字段模型／三种排布／来源标注／标签禁用四条 → [entry-contract.md](references/entry-contract.md)（v1.0 · 用户裁定 D1–D5）；自检门禁 `check_entry_contract.py`
@@ -103,7 +103,7 @@ version: 1.42.20
 
 > 依赖来源标注：⬛=随包/本地自建；🟢=可选；🟦=内置。
 
-- **Python 3**〔🟦内置〕：36 个随包脚本（零第三方依赖）
+- **Python 3**〔🟦内置〕：35 个随包脚本（零第三方依赖）
 - **方法论库 `{METHODS_ROOT}`**〔⬛随包/本地自建〕：库规范见 [methods-guide.md](references/methods-guide.md)
 - **KB 后端**〔🟢可选〕：默认本地目录；可接入 MCP 知识库／云文档连接器（见「库配置」）
 - **团队协作工具**〔🟢可选〕：团队模式用 TeamCreate／Agent 消息；单用户模式无需

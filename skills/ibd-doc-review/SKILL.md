@@ -17,7 +17,7 @@ description: >
   触发词：「按招股书样式」「招股书排版」「按反馈回复样式」「问询回复格式」「核对格式」「格式自查」
   「校验批注」「校验修订」「检查项声明」「工作区怎么建」
   「复核这份文件」「全套复核」「全文复核」「核一遍」「过一遍这份稿子」「文档质检」
-version: 0.82.0
+version: 0.82.2
 agent_created: true
 ---
 # ibd-doc-review（IBD 投行格式复核）
@@ -82,7 +82,7 @@ agent_created: true
 
 ## 边界与协作
 
-- **交付前一律先跑 `deliver_gate.py`**：十项基础一次跑完、只输出结论行；复核产物加 `--annotated`／`--revised`，复核场景**须配 `--baseline`**（源件同为 FAIL 的项标〔源件遗留〕不计入）。不用分散的小命令替代。
+- **交付前一律先跑 `deliver_gate.py`**：十项基础一次跑完、只输出结论行；复核产物加 `--annotated`／`--revised`，复核场景**须配 `--baseline`**（源件同为 FAIL 的项标〔源件遗留〕不计入）。**在 DSH 投行模式中必须加 `--host-gate`**：它调用 `@local/dsh-ibd-expert-pool` 的 `inspectDocxFile`（字体可用性、正文分页等，单一真源），其结论才对应 `ibd_task_contract report` 的 `docxGate`；不带该开关或旧十项 PASS 不能单独宣称可交付。不用分散的小命令替代。
 - **SKIP 必须向用户点名**（officecli 未装等）——静默跳过与静默失败同罪。
 - **顺序铁律**：内容质量门禁在前、格式落地在后；**文字规范先于套样式**（文字返工会导致样式重做）。
 - 批注注入归 `ibd-doc-annotate`，本 skill 只定规范与门禁；内容质量问题归 `ibd-quality-gates`。

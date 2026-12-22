@@ -95,14 +95,14 @@ AI 会按 `SKILL.md` 决策树走 S1-S6（识别场景 → 套样式 → 格式�
 
 | skill | 一句话说明 | 版本 | 依赖 |
 |---|---|---|---|
-| [ibd-doc-write](skills/ibd-doc-write/README.md) | **起草投行文件**：给它问询函或章节要求，按投行写作规范产出结构化初稿，供你逐句改定 | 0.19.5 | 🔴 quality-gates ≥0.7.0 + doc-review ≥0.15.7；🟢 methods-ops ≥1.5.0（库完整能力）+ methods-query（检索通道，缺则按本包流程自足执行） |
-| [ibd-quality-gates](skills/ibd-quality-gates/README.md) | **交稿前自动挑错**：数字有没有来源、表述是否绝对化、前后数据能否对上、Excel 公式能否复核，逐项过关才放行 | 0.17.3 | 零硬依赖（基座之一）；🟢 methods-ops（建库/维护）/ methods-query（查库） |
+| [ibd-doc-write](skills/ibd-doc-write/README.md) | **起草投行文件**：给它问询函或章节要求，按投行写作规范产出结构化初稿，供你逐句改定 | 0.19.6 | 🔴 quality-gates ≥0.7.0 + doc-review ≥0.15.7；🟢 methods-ops ≥1.5.0（库完整能力）+ methods-query（检索通道，缺则按本包流程自足执行） |
+| [ibd-quality-gates](skills/ibd-quality-gates/README.md) | **交稿前自动挑错**：数字有没有来源、表述是否绝对化、前后数据能否对上、Excel 公式能否复核，逐项过关才放行 | 0.17.4 | 零硬依赖（基座之一）；🟢 methods-ops（建库/维护）/ methods-query（查库） |
 | [ibd-finance-review](skills/ibd-finance-review/README.md) | **财务深度复核**：按会计准则与监管口径，对招股书财务内容做 16 个维度的核查 | 0.15.5 | 🟢 doc-review ≥0.32.0（交付口径单一事实源 + 三形态路由/深度三档/类型词表 12 类/清单 anyOf + 复核报告 Excel 形态；缺则只产清单不落地）；🟢 方法论库财务域（同类案例「先库后源」）+ methods-query（缺则直查公开问询件） |
 | [ibd-legal-review](skills/ibd-legal-review/README.md) | **法律惯例对照复核**：把本稿与同类情形的市场惯例并排比，出对照标注；**只对照、不定性**（法律判断归签字人） | 0.3.2 | 🔴 doc-review ≥0.26.2（复核链清单汇总口，不随包携带）；🟢 方法论库（B 档惯例取例，缺则退 A 档） |
-| [ibd-doc-review](skills/ibd-doc-review/README.md) | **格式排版与核对**：一键套用招股书版式，自动检查字体、编号等格式问题，产出核对报告 | 0.82.0 | 零外部 skill 依赖（基座） |
-| [ibd-doc-annotate](skills/ibd-doc-annotate/README.md) | **复核意见落地**：把发现的问题原位批注进 Word/PDF，交付批注版原文和一份复核报告（Excel，按问题性质分工作表） | 0.17.3 | 🔴 doc-review ≥0.32.0（规范 + 校验门禁内部回调 + 交付口径 delivery.md + 清单 anyOf + 复核报告 Excel 形态；单入口路由） |
-| [ibd-methods-ops](skills/ibd-methods-ops/README.md) | **经验沉淀入库**：把做过的项目蒸馏成可复用的方法论存进知识库，团队经验不流失 | 1.42.20 | 零外部 skill 依赖（需 Python 3；库与材料来源自行接入） |
-| [ibd-methods-query](skills/ibd-methods-query/README.md) | **经验随取随用**：写作复核时按问题检索知识库，直接命中历史写法，越用越顺手；**首次使用无库自动冷启动引导建档，不报错** | 0.7.0 | 🟢 methods-ops ≥1.5.0（索引资产生成） |
+| [ibd-doc-review](skills/ibd-doc-review/README.md) | **格式排版与核对**：一键套用招股书版式，自动检查字体、编号等格式问题，产出核对报告 | 0.82.2 | 零外部 skill 依赖（基座） |
+| [ibd-doc-annotate](skills/ibd-doc-annotate/README.md) | **复核意见落地**：把发现的问题原位批注进 Word/PDF，交付批注版原文和一份复核报告（Excel，按问题性质分工作表） | 0.17.4 | 🔴 doc-review ≥0.32.0（规范 + 校验门禁内部回调 + 交付口径 delivery.md + 清单 anyOf + 复核报告 Excel 形态；单入口路由） |
+| [ibd-methods-ops](skills/ibd-methods-ops/README.md) | **经验沉淀入库**：把做过的项目蒸馏成可复用的方法论存进知识库，团队经验不流失 | 1.42.26 | 零外部 skill 依赖（需 Python 3；库与材料来源自行接入） |
+| [ibd-methods-query](skills/ibd-methods-query/README.md) | **经验随取随用**：写作复核时按问题检索知识库，直接命中历史写法，越用越顺手；**首次使用无库自动冷启动引导建档，不报错** | 0.7.1 | 🟢 methods-ops ≥1.5.0（索引资产生成） |
 
 > [!WARNING]
 > **`ibd-doc-write` 尚不成熟，无法满足「独立撰写整段投行文件」的要求。**
@@ -182,13 +182,13 @@ methods-query 定向检索 → 条目编号 + 行号 → 写作/复核引用（d
 
 | 依赖方 | 依赖包 | 版本下限 | 当前集合版本 | 兼容 |
 |---|---|---|---|---|
-| ibd-doc-write | ibd-quality-gates | ≥ 0.7.0 | 0.17.3 | ✅ |
-| ibd-doc-write | ibd-doc-review | ≥ 0.15.7 | 0.82.0 | ✅ |
-| ibd-doc-annotate | ibd-doc-review | ≥ 0.32.0 | 0.82.0 | ✅ |
-| ibd-finance-review | ibd-doc-review（可选） | ≥ 0.32.0 | 0.82.0 | ✅ |
-| ibd-legal-review | ibd-doc-review（汇总口） | ≥ 0.26.2 | 0.82.0 | ✅ |
-| ibd-doc-write | ibd-methods-ops（可选） | ≥ 1.5.0 | 1.42.20 | ✅ |
-| ibd-methods-query | ibd-methods-ops | ≥ 1.5.0 | 1.42.20 | ✅ |
+| ibd-doc-write | ibd-quality-gates | ≥ 0.7.0 | 0.17.4 | ✅ |
+| ibd-doc-write | ibd-doc-review | ≥ 0.15.7 | 0.82.2 | ✅ |
+| ibd-doc-annotate | ibd-doc-review | ≥ 0.32.0 | 0.82.2 | ✅ |
+| ibd-finance-review | ibd-doc-review（可选） | ≥ 0.32.0 | 0.82.2 | ✅ |
+| ibd-legal-review | ibd-doc-review（汇总口） | ≥ 0.26.2 | 0.82.2 | ✅ |
+| ibd-doc-write | ibd-methods-ops（可选） | ≥ 1.5.0 | 1.42.26 | ✅ |
+| ibd-methods-query | ibd-methods-ops | ≥ 1.5.0 | 1.42.26 | ✅ |
 | ibd-doc-review（样式套用/新建 docx） | **平台 docx 工具**〔`tencent-docx`／`minimax-docx`／本地 Office 任选其一〕 | 无版本约束 | — | 🔴 必备 |
 
 > **下限口径（＝契约完整版，非「最低可跑版」）**：本表下限取「**依赖方用到的全部契约能力的最大引入版本**」，故可能高于任一单项能力的引入版。
@@ -208,6 +208,8 @@ methods-query 定向检索 → 条目编号 + 行号 → 写作/复核引用（d
 - 集合 Release：`ibd-skills-vX.Y.Z`，zip 含 `README.md` + `QUICKSTART.md` + `LICENSE` + `assets/`（README 引用的依赖图等） + `skills/` 全部包
 
 ## 📌 近期更新
+
+- **2026-12-22 · v0.5.33**：**6 包上提（`ibd-doc-review` 0.82.0 → 0.82.2｜`ibd-doc-annotate` 0.17.3 → 0.17.4｜`ibd-doc-write` 0.19.5 → 0.19.6｜`ibd-methods-ops` 1.42.20 → 1.42.26｜`ibd-methods-query` 0.7.0 → 0.7.1｜`ibd-quality-gates` 0.17.3 → 0.17.4）**——① **`ibd-doc-review` 0.82.2**：`deliver_gate.py --host-gate` 与 DSH 投行插件 Host DOCX 门禁同源（字体可用性、run 内分页等；失败 fail-closed；不传只算旧辅助检查，不能单独宣称可交付）。② **`ibd-methods-ops` 1.42.26**：`guard_rewrite.py` 一句多投按覆盖率分档放行；回写器补目标级自证与空句回退取句；移除零调用的 `snapshot_entries.py`。③ 其余包同步 dshdev 名称/历史路径并补 0.17.4 / 0.7.1 覆盖条目。
 
 - **2026-12-13 · v0.5.32**：**1 包上提（`ibd-doc-review` 0.81.2 → 0.82.0）——敏感词表 15 → 54 条 ＋ 核对项改名「敏感词与表述合规」**。原词表 15 条**全是涉台涉港**，而实务清单里压倒性多数是另一回事：`国产替代`「卡脖子」「产能过剩」「中国制造2025」「千人计划」属政治/涉军/经贸红线，**一条都没有**。补三类（政治涉军 11／经贸 18／涉疫 2），note 统一加 `【涉台】【涉军】【经贸表述】` 类别前缀**直接进报告**；`万众一心`／`众志成城` 归 `banned-terms.json` 的 `legacy_ban`、`元宇宙` 归 `absolute`（MINOR 提示档·带「改虚拟现实」精确改法）。同时修一条存量**假阳**：`台湾.*国家` 跨句匹配，实测「…中国台湾地区。股东为国家…」被判「将台湾列为国家」直接拉红门禁，改为同句近距离＋排除「台湾地区」。核对项 6 处同改「国家/城市表述合规」→「**敏感词与表述合规**」；「地域/板块」的板块列未作过滤轴（同词换板块不改变红线性）。
 - **2026-12-06 · v0.5.31**：**1 包上提（`ibd-doc-review` 0.81.1 → 0.81.2）——README 改滚动窗口**。该包「📌 近期更新」原是**全量版本账**（63 条、占 README 全文 85%），而 v0.60.0–v0.81.0 **断档 35 个版本**——不是漏更新一次，是「每版一条 ＋ 与 CHANGELOG 双份维护」的机制接不住。改为留最近 8 条、完整账指向 CHANGELOG（0.40.0 起 70 版，一字未动）：README **23,306 → 5,943 字符（−75%）**，此后每版只加 1 删 1；顺带纠正「CHANGELOG 记 0.15.0 起」为 **0.40.0 起**（卷首自述即如此）。

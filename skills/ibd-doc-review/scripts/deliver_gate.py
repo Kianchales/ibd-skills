@@ -51,6 +51,10 @@ XML/结构核验 6 次、锚点 5 次），每次脚本输出都进上下文，�
     --detail N           FAIL 时最多展开几条明细，默认 5
     --out P              全量结果落盘路径（默认 <%TEMP%>/<交付件名>.deliver_gate.log）
     --json               输出结构化 JSON（供上层消费）；开启后不打印人读报告
+    --host-gate          追加与 DSH 投行插件同源的 Host DOCX 硬门禁（inspectDocxFile：
+                         字体可用性/正文 run 分页/字号/大纲/顺序等）；投行模式交付前必带
+    --host-gate-module P 指定 Host DOCX 门禁模块路径（默认从 DSH_PROFILE_DIR 的
+                         @local/dsh-ibd-expert-pool 或 ~/.dsh/profiles/desktop 发现）
 
 输出分层（上下文卫生 · docs/ENGINEERING.md §1 P10）:
     · stdout 只出**结论行**（PASS 不展开、FAIL 才给明细，最多 `--detail` 条）
@@ -961,6 +965,89 @@ def _json_payload(results, target, n_fail, n_skip, detail_log,
     }
 
 
+def _resolve_host_gate_module(explicit=None):
+    """Locate the plugin's Host DOCX gate module (single source of truth)."""
+    candidates = []
+    if explicit:
+        # An explicit path is authoritative: do not silently fall back when
+        # the caller pointed at a missing module.
+        return os.path.abspath(explicit) if os.path.isfile(explicit) else None
+    env_module = os.environ.get("DSH_IBD_HOST_GATE_MODULE")
+    if env_module:
+        candidates.append(env_module)
+    profile_dir = os.environ.get("DSH_PROFILE_DIR")
+    if profile_dir:
+        candidates.append(os.path.join(
+            profile_dir, "node_modules", "@local", "dsh-ibd-expert-pool",
+            "lib", "docx-delivery-gate.mjs"))
+    candidates.append(os.path.join(
+        os.path.expanduser("~"), ".dsh", "profiles", "desktop",
+        "node_modules", "@local", "dsh-ibd-expert-pool", "lib", "docx-delivery-gate.mjs"))
+    for candidate in candidates:
+        if candidate and os.path.isfile(candidate):
+            return os.path.abspath(candidate)
+    return None
+
+
+def check_host_gate(docx_path, module_path=None):
+    """Run the same deterministic Host DOCX gate via Node.
+
+    This is the authority for IBD-mode delivery (font availability, run-level
+    page breaks, OOXML order/size/outline/keep rules).  It is opt-in because
+    the skill is used standalone without the plugin; in DSH IBD mode callers
+    must pass --host-gate.  Missing Node/module fails closed: an old
+    deliver_gate PASS must never masquerade as a Host gate pass.
+    """
+    module = _resolve_host_gate_module(module_path)
+    if not module:
+        msg = ("IBD_HOST_GATE_MODULE_MISSING: 未找到 Host DOCX 门禁模块；"
+               "设置 DSH_IBD_HOST_GATE_MODULE 或传入 --host-gate-module，"
+               "或确认投行插件已安装。不能把旧版 deliver_gate PASS 当 Host 门禁通过。")
+        return ("Host DOCX门禁", False, msg, [msg])
+    node = shutil.which("node") or os.environ.get("DSH_NODE_EXECUTABLE")
+    if not node:
+        msg = "IBD_HOST_GATE_NODE_MISSING: 未找到 node/DSH_NODE_EXECUTABLE，无法运行 Host DOCX 门禁。"
+        return ("Host DOCX门禁", False, msg, [msg])
+    probe = (
+        "import { pathToFileURL } from 'node:url';"
+        "const mod = await import(pathToFileURL(process.argv[2]).href);"
+        "const result = mod.inspectDocxFile(process.argv[1]);"
+        "process.stdout.write(JSON.stringify(result));"
+    )
+    try:
+        proc = subprocess.run(
+            [node, "--input-type=module", "-e", probe,
+             os.path.abspath(docx_path), module],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=120)
+    except Exception as exc:  # noqa: BLE001 - turn any launcher failure into a FAIL row
+        msg = f"IBD_HOST_GATE_EXEC_FAILED: {exc}"
+        return ("Host DOCX门禁", False, "Host DOCX 门禁未能运行（fail-closed）", [msg])
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or "").strip()[-800:]
+        msg = f"IBD_HOST_GATE_EXEC_FAILED: node exit={proc.returncode}: {detail}"
+        return ("Host DOCX门禁", False, "Host DOCX 门禁调用失败（fail-closed）", [msg])
+    try:
+        result = json.loads(proc.stdout)
+    except Exception as exc:  # noqa: BLE001
+        msg = f"IBD_HOST_GATE_BAD_OUTPUT: {exc}: {proc.stdout[:300]}"
+        return ("Host DOCX门禁", False, "Host DOCX 门禁输出无法解析", [msg])
+    errors = result.get("errors") or []
+    if result.get("ok") is True:
+        policy = (result.get("policy") or {}).get("id", "?")
+        return ("Host DOCX门禁", True,
+                f"Host inspectDocxFile ok；policy={policy}；errors=0（=确定性门禁通过，不等于人工版式签收）",
+                [])
+    grouped = {}
+    for err in errors:
+        grouped.setdefault(str(err.get("code", "UNKNOWN")), []).append(str(err.get("message", "")))
+    fails = [f"{code}×{len(msgs)}: {msgs[0]}" for code, msgs in grouped.items()]
+    summary = "、".join(f"{code}×{len(msgs)}" for code, msgs in grouped.items()) or "CHECK_FAILED"
+    return ("Host DOCX门禁", False,
+            f"Host inspectDocxFile 拒绝：{len(errors)} 个错误（{summary}）",
+            fails)
+
+
 def main():
     ap = argparse.ArgumentParser(description="交付前综合核验（一次跑完 · 极简输出）")
     ap.add_argument("--docx", help="交付件 docx（给了跑全套十项）")
@@ -989,6 +1076,10 @@ def main():
                     help="全量结果落盘路径（默认 <%%TEMP%%>/<交付件名>.deliver_gate.log）")
     ap.add_argument("--json", action="store_true",
                     help="输出结构化 JSON（供上层消费）；开启后不打印人读报告")
+    ap.add_argument("--host-gate", action="store_true",
+                    help="追加与投行插件同源的 Host DOCX 硬门禁（inspectDocxFile：字体可用性/正文分页/字号/大纲/顺序等）；投行模式交付前必带")
+    ap.add_argument("--host-gate-module", default=None,
+                    help="Host DOCX 门禁模块路径（默认从 DSH_PROFILE_DIR 或 ~/.dsh/profiles/desktop 的 @local/dsh-ibd-expert-pool 发现，也可设 DSH_IBD_HOST_GATE_MODULE）")
     args = ap.parse_args()
 
     if not args.docx and not args.md:
@@ -1024,6 +1115,8 @@ def main():
             if _legacy:
                 legacy_note = ("；另有 %d 项为源件遗留（%s），已标〔源件遗留〕不计入结论"
                                % (len(_legacy), "／".join(_legacy)))
+        if args.host_gate:
+            results.append(check_host_gate(args.docx, args.host_gate_module))
         kind = " · 批注版" if args.annotated else (" · 修订版" if args.revised else "")
         title, tail = f"交付前综合核验（交付件全套 {len(results)} 项{kind}）", "可交付" + legacy_note
     else:

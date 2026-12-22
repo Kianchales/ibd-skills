@@ -4,6 +4,20 @@
 > **首条恒为最新版本**——`bump_version`／`check_consistency` 只读首条。
 
 
+## [0.82.2] - 2026-12-22
+
+### 新增 · `deliver_gate.py --host-gate`：与 DSH 投行插件 Host DOCX 门禁同源
+
+- **问题**：旧 `deliver_gate.py` 的“可交付”只覆盖文字/样式/标点/结构等旧十项，不检查字体可用性、run 内显式分页等 Host 门禁规则；同一份 `H04_variant_missing_font.docx` 出现旧门禁 PASS、Host 门禁 `DOCX_FONT_UNAVAILABLE` 的冲突。
+- **改法**：新增 `--host-gate`（可配 `--host-gate-module` 或 `DSH_IBD_HOST_GATE_MODULE`，默认从 `DSH_PROFILE_DIR` / `~/.dsh/profiles/desktop` 的 `@local/dsh-ibd-expert-pool/lib/docx-delivery-gate.mjs` 发现），用 Node 调用同一个 `inspectDocxFile` 并追加“Host DOCX门禁”一项；模块/Node 不可用或调用失败时 fail-closed 为 FAIL，不能拿旧 PASS 冒充。
+- **口径**：`--host-gate` 的结果与 `ibd_task_contract report` 的 `docxGate` 同源；它在投行模式 DSH 中是必带项，仍不等于人工版式签收。旧的十项输出保持兼容；不传该开关时仅表示旧辅助检查，不能单独宣称可交付。
+
+## [0.82.1] - 2026-12-20
+
+### 修订 · 同步留痕中的 Skill 支线名称
+
+- 同步本包变更记录或归档中引用的四个 Skill 专属包名，使二次命名后的可追溯链接保持有效；不改本包职责、方法或判定。
+
 ## [0.82.0] - 2026-12-12
 
 ### 改 · 敏感词表 15 → 54 条（补政治涉军/经贸/涉疫三类）＋ 核对项改名「敏感词与表述合规」
@@ -1234,4 +1248,3 @@ ElementTree（deliver_gate）: '某发行人 & 合作方'
 - **同步五处**：`SKILL.md` §0 增「覆盖方式写清」行、纪律由三条扩为四条（加抽核）、资源索引挂新册、修掉 §4 与 §5 之间缺失的空行；`workspace-layout.md` `03` 层职责与树补第二种文件，并说明**为何存 `.md` 不存 `.json`**（`round_diff.find_prev()` 只读 `.json` 且要求文件名含 `issues`，md 天然跳过；存成 json 会被当成上轮清单认错且不报错，已实测）。
 - **入口预算**：9,912 → **9,958 字符（余量 88 → 42）**。净增 46：新增约 175 字符，同时压掉约 129 字符冗余——description 触发词 22 → 14 个（与「何时使用」表重复）、资源索引两处括注收紧、J 行与 S6 行措辞收紧。判据零删。**余量 42 已接近硬顶，下一轮改动须先腾空间**。
 - **未做（有意留白）**：未写覆盖率统计脚本、未给 B 域加台账——B 域要的是「每段都被问过」，不是「报出问了多少段」。也未把「抽核」定为违规：抽核本身可接受，**瞒报才是问题**。
-

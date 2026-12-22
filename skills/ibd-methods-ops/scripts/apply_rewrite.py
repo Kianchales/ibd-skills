@@ -379,6 +379,92 @@ def first_sentence(et):
     return body
 
 
+_SUBST_CACHE = {}
+
+
+def substantive_len(s):
+    """实质字符数（剥**纯引注**括号与裸页码后的「汉字＋数字＋字母」数）。
+
+    判据唯一来源是 `guard_rewrite.substantive`（口径不复制、只薄封装）：本模块在函数内
+    导入以避免与 guard_rewrite 形成模块级循环依赖（guard_rewrite 不 import 本模块）。
+    缺件时退化为同口径正则，保证回退逻辑在单文件环境下仍可跑。
+    """
+    if 'f' not in _SUBST_CACHE:
+        try:
+            from guard_rewrite import substantive
+            _SUBST_CACHE['f'] = substantive
+        except ImportError:                                  # pragma: no cover
+            _SUBST_CACHE['f'] = lambda s: len(re.sub(r'[^\u4e00-\u9fa5A-Za-z0-9]', '', s or ''))
+    return _SUBST_CACHE['f'](s)
+
+
+_LEAD_CITE = re.compile(r'^\s*（[^（）]{0,60}）\s*')
+_CITE_MARK = re.compile(r'(?:PAGE|招股说明书|招股书|招|问\s*\d|一轮|二轮|落实函|反馈|注册稿|上会稿)'
+                        r'\s*(?:PAGE|P)?\s*\d')
+
+
+def _strip_lead_cites(s):
+    """剥句首「纯引注括号」（按 `。` 切分时，前句尾部的引注会漂到后句开头）。
+
+    只剥**含来源词＋页码**的括号组；括号里是实质内容（如「（含子公司）」）一律保留，
+    否则会把正文削掉。剥后重判，直到句首不再是纯引注。
+    """
+    while True:
+        m = _LEAD_CITE.match(s)
+        if not m:
+            return s
+        inner = m.group(0).strip()[1:-1]
+        if not _CITE_MARK.search(inner):
+            return s
+        s = s[m.end():]
+
+
+def fallback_sentence(et, min_len=15, cap=240):
+    """首句退化为空壳时，回退取实证行里**实质内容最多**的一句（2026-12-09 内置）。
+
+    病灶（原以 `tasks/_rw_fix_20261114.py` 猴补丁兜底，未进包）：`first_sentence` 取
+    「括号族深度为 0 的第一个 。」，字段以整段引文起头且引号开闭字符不匹配时深度恒 >0
+    ⇒ 落到截断兜底，抽出的 body 只剩 `……` 之类（实质字符 0），整行被判 `empty_sentence`
+    转待判（第 8 批实测 201 条）。
+    处置：按 `。` 粗切实证行正文，取实质字符最多的一句；超 `cap` 字截断补省略号，
+    否则剥尾部悬空标点补句号。返回 `''` 表示无可用候选（调用方保留原 body）。
+    """
+    cands = [_strip_lead_cites(s.strip()) for s in re.split(r'。', et or '')]
+    cands = [s for s in cands if substantive_len(s) >= min_len]
+    if not cands:
+        return ''
+    best = max(cands, key=substantive_len).strip()
+    if len(best) > cap:
+        return best[:cap] + '……'
+    return best.rstrip('，；、：,;:') + '。'
+
+
+def print_gate_rejects(rejected, per_group=3):
+    """闸门拒收明细**按 reason 分栏**打印（2026-12-09 工具化，I-0240 裁定③）。
+
+    原实现是「前 5 条流水」，成因混排且截断 ⇒ 每批都要人工反推「这条为什么被拦」，
+    第 6 条起因直接不显形。分栏后同类并列、每栏附处置提示，栏内默认打前 `per_group`
+    条并**显式报「同类另有 N 处」**（不静默丢条）；逐条全量走 `--json` 报告。
+    reason 自带括注时按首个括号归栏，同一判据不被拆散。
+    """
+    _TIP = {
+        'empty_sentence': '取句退化成空壳／占位符 → 改写实证行为完整句，并复核上方取句回退日志',
+        'multi_target_same_sentence': '一句要灌多目标 → 拆行逐目标取句，或书面声明「双投／两处均贴」',
+        'sentence_duplicated_beyond_plan': '计划外语料重复 → 删重复行或把该目标补进计划',
+    }
+    _by = collections.defaultdict(list)
+    for _x in rejected:
+        _by[re.split(r'[（(]', _x['reason'])[0]].append(_x)
+    for _rsn, _xs in sorted(_by.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        print('  ▸ %s ×%d —— %s' % (
+            _rsn, len(_xs), _TIP.get(_rsn, '判据见 references/distill-methods.md')))
+        for _x in _xs[:per_group]:
+            print('     [拦] %s %s → %s ｜ %s'
+                  % (_x['case'], _x['new'], '/'.join(_x['targets']), _x['emp'][:46]))
+        if len(_xs) > per_group:
+            print('     ……同类另有 %d 处（--json 取全量）' % (len(_xs) - per_group))
+
+
 def sentence(seg):
     """本案实证首句：取「括号深度为 0 的第一个 。」；抽不到即抛错（**禁静默写占位**）。
 
@@ -402,6 +488,14 @@ def sentence(seg):
     #   卷02-5／卷04-3／法律域卷01）。修：取句前先剥 `\r`。
     et = et.replace('\r', '')
     body = first_sentence(et)
+    # 2026-12-09 内置（原 `tasks/_rw_fix_20261114.py` 猴补丁，未进包 ⇒ 每批靠外部脚本兜）：
+    #   首句实质字符 <15 即判「退化空壳」（典型 `……`、裸占位符），回退取实证行实质最多句。
+    #   判据走 guard_rewrite.substantive（同一把尺子），回退仅换 body、不动 src。
+    if substantive_len(body) < 15:
+        _fb = fallback_sentence(et)
+        if _fb:
+            print('   [取句回退] %s → %s' % (body[:16] or '（空）', _fb[:40]))
+            body = _fb
 
     # 来源代号抽取（2026-10-01 修 · D5 假裸页码病灶）：
     #   原实现 `（[^（）]{0,40}?(?:PAGE|P)\s*\d+…）` 取**第一个**命中 ⇒ 会被正文中的
@@ -604,6 +698,103 @@ def plans(root):
     return out
 
 
+def multiplicity_report(root):
+    """S6a 合行（1:N）盘点与展开对账（2026-12-07 · I-0259 建议①）。
+
+    为什么需要：2026-12-05 瑞华技术一案里，映射表第 26 行是**一行三源对三目标**，
+    回写器按 1:1 抽句后一句灌三目标 ⇒ 被闸门整组拦下 ⇒ 三条全未落库，而结项证据是
+    「回写 324 条、待判 0、门禁 5/5」——**两侧都不显形**（见 I-0259）。根因是
+    「合行组数×目标数」这一层从来没有被显式报出来，漏没漏只能靠人翻映射表。
+
+    本函数把该层变成可读数，并对「展开后计划行数 == Σ目标数」做恒等断言
+    （`plans()` 用 `findall` 逐目标展开、`dict.fromkeys` 去重，两值必须相等；
+    不相等说明展开逻辑被人改坏——2026-11-01 前就是 `search` 只取首个目标，
+    第二个及以后目标静默不写）。
+    """
+    ps = plans(root)
+    groups = collections.defaultdict(set)
+    for r in ps:
+        groups[(os.path.basename(r['dir']), r['new'])].add(r['target'])
+    multi = {k: v for k, v in groups.items() if len(v) > 1}
+    expect = sum(len(v) for v in groups.values())
+    return {
+        'plans': len(ps),                                  # 展开后的计划行数
+        'groups': len(groups),                             # 映射组（案×新案条目）
+        'multi_groups': len(multi),                        # 其中多目标（合行/双挂）组数
+        'multi_targets': sum(len(v) for v in multi.values()),
+        'expect': expect,                                  # Σ每组目标数
+        'multi_detail': [(k[0], k[1], sorted(v)) for k, v in sorted(multi.items())],
+    }
+
+
+def _block_at(lines, i):
+    """取第 i 行（0-based）起的条目块：到下一个 `#` 开头行为止。"""
+    j = i + 1
+    while j < len(lines) and not lines[j].startswith('#'):
+        j += 1
+    return '\n'.join(lines[i:j])
+
+
+def target_self_verify(root, status, emp_of, apply_):
+    """目标级落库自证（2026-12-07 · I-0259 建议①）。
+
+    设计前提：**「写入 N 条」只证明写了行，不证明每个目标都拿到本批该有的内容。**
+    本函数要求每个计划目标都有明确结局，且「声明已写」的目标必须能读回本次抽出的句子：
+
+    | 结局 | 判据 | 处理 |
+    |---|---|---|
+    | `written` / `replaced` | 写后重建索引，目标块内可检出 `emp`（去空白去载体前缀归一） | 读不回 ⇒ **自证失败** |
+    | `existed` | 幂等判定已命中（块内本就有同句） | 视为已落，不重复核 |
+    | `dup` / `pend` / `skip_rule` | 已进同义待判／待人工判定／裁定不投 | **明示未落**，须在结项时逐条对账 |
+    | （无记录） | 计划里有、结局表里没有 | **静默缺失** ⇒ rc=1 |
+
+    返回 `(stats, bad)`；`bad` 非空即自证不通过。
+    """
+    stats = collections.Counter(v for v in status.values())
+    stats['planned'] = len(status) + 0
+    unresolved = sorted(k for k, v in status.items() if v in ('dup', 'pend', 'skip_rule'))
+    silent = sorted(k for k, v in status.items() if v not in
+                    ('written', 'existed', 'replaced', 'dup', 'pend', 'skip_rule'))
+    bad = []
+    if apply_:
+        idx = build_index(target_files(root))
+        for key, tag in sorted(status.items()):
+            if tag not in ('written', 'replaced'):
+                continue
+            emp = emp_of.get(key)
+            hits = idx.get(key[2]) or []
+            if not emp or not hits:
+                bad.append((key, 'target_or_emp_missing'))
+                continue
+            p, i = hits[0]
+            if _norm_emp(emp) not in _norm_emp(_block_at(read_text(p).split('\n'), i)):
+                bad.append((key, 'written_but_not_readable'))
+    print('[目标级自证%s] 计划 %d 个目标：已落 %d ／ 已在库 %d ／ 截断替换 %d ／ '
+          '明示未落 %d（同义待判 %d・待判定 %d・裁定不投 %d）｜ 静默缺失 %d'
+          % ('' if apply_ else '·dry-run', len(status), stats['written'], stats['existed'],
+             stats['replaced'], len(unresolved), stats['dup'], stats['pend'],
+             stats['skip_rule'], len(silent)))
+    if unresolved:
+        print('   ↳ 明示未落的 %d 个目标（结项证据必须逐条交代，不得只报「写入 N 条」）：'
+              % len(unresolved))
+        for k in unresolved[:15]:
+            print('      [%s] %s %s → %s' % (status[k], k[0], k[1], k[2]))
+        if len(unresolved) > 15:
+            print('      … 另 %d 个（清单见 state/回写自证_*.json）' % (len(unresolved) - 15))
+    if silent:
+        print('   ✗ 静默缺失 %d 个（计划里有、结局表里没有 ⇒ 逻辑漏记，须修脚本）：' % len(silent))
+        for k in silent[:10]:
+            print('      %s %s → %s' % (k[0], k[1], k[2]))
+        bad.extend([(k, 'no_verdict') for k in silent])
+        for k in silent:
+            status[k] = 'silent'
+    if bad and apply_:
+        print('   ✗ 落库自证失败 %d 处（声明已写但读不回 / 目标或证据缺失）：' % len(bad))
+        for k, why in bad[:10]:
+            print('      %s %s → %s ｜ %s' % (k[0], k[1], k[2], why))
+    return dict(stats), bad, unresolved
+
+
 _CARRIER_PREFIX = re.compile(r'(?:问\s*\d|第\s*\d+\s*轮(?:回复|问询)?|招·[\u4e00-\u9fff]{1,4}|招|落实函|反馈意见|反馈|上会)\s*P?\s*(?=\d)')
 
 # 尾部「载体＋页码」引注（2026-11-30 立）：`（招 P 16、42、43）`／`（问1 P 18）`／`（招 P 88—89）。`
@@ -755,7 +946,22 @@ def _append_ledger(path, rows):
 def do_rewrite(root, apply_, overrides=None, ledger_path=None):
     files = target_files(root)
     idx = build_index(files)
+    # === S6a 合行盘点（2026-12-07 · I-0259 建议①）===
+    #   合行/双挂组数与目标数必须先报出来：2026-12-05 瑞华一行三源对三目标被闸门整组
+    #   拦下、三条全未落库，而「待判 0＋门禁 5/5」两侧都看不见——缺的就是这一层读数。
+    _mr = multiplicity_report(root)
+    print('S6a 合行盘点：映射组 %d（多目标 %d 组、承载 %d 个目标）｜展开计划 %d 条 ｜ 展开对账 %s'
+          % (_mr['groups'], _mr['multi_groups'], _mr['multi_targets'], _mr['plans'],
+             'PASS（Σ目标数＝计划行数）' if _mr['expect'] == _mr['plans']
+             else 'FAIL（Σ目标数 %d ≠ 计划行数 %d，展开逻辑被改坏）' % (_mr['expect'], _mr['plans'])))
+    for _c, _n, _ts in _mr['multi_detail'][:8]:
+        print('   [合行] %s %s → %s' % (_c, _n, '／'.join(_ts)))
+    if len(_mr['multi_detail']) > 8:
+        print('   … 另 %d 组' % (len(_mr['multi_detail']) - 8))
     rows, pend = [], []
+    # 目标结局表（2026-12-07 · I-0259）：每个计划目标必须落到一个明确结局，
+    #   否则「写入 N 条」永远无法证明「该写的都写了」。
+    status, emp_of = {}, {}
     skipped_by_rule = 0
     # 逐目标取句裁定表（2026-11-30 补 · 多目标唯一的合规出口）：
     #   一句多目标被判据 A 拦下后，两种合法解——① 声明双投（映射表「说明」列）② **逐目标分别取句**。
@@ -767,14 +973,17 @@ def do_rewrite(root, apply_, overrides=None, ledger_path=None):
     for _o in (overrides or []):
         _OVR[(_o['case'], _o['new'], _o['target'])] = _o
     for r in plans(root):
+        _key = (r['case'], r['new'], r['target'])
         title, seg = entry_text(r['dir'], r['new'])
         if not title:
             pend.append((r['case'], r['new'], 'source_missing'))
+            status[_key] = 'pend'
             continue
         # 裁定「不投」须在建索引**之前**判：目标编号在库内不存在（`target_not_in_library`）时，
         #   原实现先判索引命中、走不到裁定表 ⇒ 已裁定不投的行仍留在待判里。
         if (_OVR.get((r['case'], r['new'], r['target'])) or {}).get('skip'):
             skipped_by_rule += 1
+            status[_key] = 'skip_rule'
             continue
         # 唯一匹配门（2026-09-26 · 属「**定点定位类**」前置门）
         #   **恰好 1 处命中才改；0 处／多处一律转人工判定。**
@@ -786,10 +995,12 @@ def do_rewrite(root, apply_, overrides=None, ledger_path=None):
         _hits = idx.get(r['target'], [])
         if not _hits:
             pend.append((r['case'], r['new'], 'target_not_in_library:' + r['target']))
+            status[_key] = 'pend'
             continue
         if len(_hits) != 1:
             pend.append((r['case'], r['new'],
                          'target_ambiguous:%s x%d（多处命中，须人工定目标）' % (r['target'], len(_hits))))
+            status[_key] = 'pend'
             continue
         # 裁定优先于自动取句（2026-11-30 修）：原实现先跑 `sentence()` 再查裁定表，
         #   而「回原文核载体」类裁定的对象恰恰是 `sentence()` **抛错**的那些行
@@ -800,11 +1011,13 @@ def do_rewrite(root, apply_, overrides=None, ledger_path=None):
             #   经判定未被该证据覆盖 ⇒ 本次不写。依据 `references/distill-methods.md`
             #   「主题不贴宁可不写——错挂比不回写更严重」。**记录在裁定表里，不是静默丢弃。**
             skipped_by_rule += 1
+            status[_key] = 'skip_rule'
             continue
         if _ov:
             body, src = _ov['emp'].strip(), _ov['src'].strip()
             if not body or not src:
                 pend.append((r['case'], r['new'], 'override_empty:%s' % r['target']))
+                status[_key] = 'pend'
                 continue
         else:
             try:
@@ -812,9 +1025,11 @@ def do_rewrite(root, apply_, overrides=None, ledger_path=None):
             except ValueError as e:
                 # 禁静默降级（2026-10-01）：抽不到正文即入待判清单，**绝不写占位符**。
                 pend.append((r['case'], r['new'], str(e)))
+                status[_key] = 'pend'
                 continue
         r.update({'title': title, 'emp': body, 'src': src,
                   'file': _hits[0][0], 'line': _hits[0][1]})
+        emp_of[_key] = body
         rows.append(r)
     # === 回写闸门（2026-11-12 · I-0235 代码级落地）===
     #   病灶就在本函数上游：`plans()` 自 2026-11-01 起用 `findall` 展开多目标（修「第二个目标
@@ -832,13 +1047,12 @@ def do_rewrite(root, apply_, overrides=None, ledger_path=None):
                 pend.append((x['case'], x['new'],
                              'multi_target_same_sentence:%s（整组 %d 处，须逐目标取句或声明双投）'
                              % (_t, len(x['targets']))))
+                status[(x['case'], x['new'], _t)] = 'pend'
         if _rej:
             _rc = collections.Counter(x['reason'] for x in _rej)
             print('闸门拦下 %d 处（%s）→ 转待人工判定' % (
                 len(_rej), '，'.join('%s %d' % (k, v) for k, v in _rc.items())))
-            for x in _rej[:5]:
-                print('   [拦] %s %s → %s ｜ %s' % (x['case'], x['new'],
-                                                   '/'.join(x['targets']), x['emp'][:46]))
+            print_gate_rejects(_rej)
         if _warn:
             _warn.sort(key=lambda v: v['cov'])
             print('闸门（主题覆盖度）：%d 条低于 %.2f，**仅告警不拦**（阈值删除会误杀）；最低 3 条：'
@@ -900,6 +1114,7 @@ def do_rewrite(root, apply_, overrides=None, ledger_path=None):
             #   语义边界：两句若仅引注不同即视为同句（同案同事实不重复入库），符合幂等本意。
             if _norm_emp(r['emp']) in _norm_emp(_blk):
                 skipped += 1
+                status[(r['case'], r['new'], r['target'])] = 'existed'
                 continue
             # 2026-11-30 立（必修 14 · 同义不同句）：逐字判据抓不到「同案同目标、措辞不同」的
             #   同一事实——库内实测积 161 行此类冗余（本轮已清）。此处加二级判定：命中即
@@ -929,11 +1144,13 @@ def do_rewrite(root, apply_, overrides=None, ledger_path=None):
                 if _k is not None:
                     repl[_k] = add
                     replaced += 1
+                    status[(r['case'], r['new'], r['target'])] = 'replaced'
                     continue
             if _dup is not None:
                 dup_suspect.append({'case': _case_name(r['case'], root),
                                     'new': r.get('new', ''), 'target': r['target'],
                                     'volume': os.path.basename(p), 'exist': _dup})
+                status[(r['case'], r['new'], r['target'])] = 'dup'
                 continue
             ins[j - 1].append((add, r))
         # 替换先于插入执行：替换不改行数，插入才改；顺序反了会让插入位错位。
@@ -944,6 +1161,7 @@ def do_rewrite(root, apply_, overrides=None, ledger_path=None):
             for add, _r in ins[pos]:
                 lines.insert(pos + 1, add)
                 written += 1
+                status[(_r['case'], _r['new'], _r['target'])] = 'written'
         if apply_ and (ins or repl):
             # 行号回填：降序插入会让**后插的低位行**把已插的高位行往下推，
             #   故某 pos 处第 k 条最终行号（1-based）＝ pos+2+k + 更低 pos 的插入条数。
@@ -995,6 +1213,33 @@ def do_rewrite(root, apply_, overrides=None, ledger_path=None):
                 print('   [写后自检] 同句重复 0 条 ✓')
         except Exception as _e:                            # pragma: no cover
             print('   [写后自检] 跳过：%s' % _e)
+    # === 目标级自证（2026-12-07 · I-0259 建议①）===
+    #   放在最后：此时每个计划目标都已有结局（写／已在库／替换／同义待判／待判定／不投）。
+    #   任何「没有结局」的目标＝脚本漏记，直接 rc=1；「声明已写但读不回」同样 rc=1。
+    _st, _bad, _unres = target_self_verify(root, status, emp_of, apply_)
+    globals()['_SELF_VERIFY_BAD'] = _bad
+    if apply_:
+        try:
+            _sp = os.path.join(root, 'state',
+                               '回写自证_%s.json' % (_RUN.replace('-', '') if apply_
+                                                    else datetime.datetime.now().strftime('%Y%m%d-%H%M%S').replace('-', '')))
+            _os = os
+            _os.makedirs(os.path.dirname(_sp), exist_ok=True)
+            _out = {
+                'run': _RUN if apply_ else 'dry-run',
+                'multiplicity': {k: v for k, v in _mr.items() if k != 'multi_detail'},
+                'planned_targets': len(status),
+                'outcomes': dict(_st),
+                'unresolved': [{'status': status[k], 'case': k[0], 'new': k[1], 'target': k[2]}
+                               for k in _unres],
+                'self_verify_fail': [{'case': k[0], 'new': k[1], 'target': k[2], 'why': w}
+                                     for k, w in _bad],
+            }
+            with io.open(_sp, 'w', encoding='utf-8') as _f:
+                _f.write(json.dumps(_out, ensure_ascii=False, indent=1))
+            print('   自证清单 → %s' % _sp)
+        except Exception as _e:                            # pragma: no cover
+            print('   [自证清单] 落盘失败：%s' % _e)
     return written
 
 
@@ -1101,6 +1346,12 @@ def main():
         do_rewrite(root, a.apply, _ovr, a.ledger)
     print('\n下一步（强制）：① 回写清单销项 ② `daily_distill.py --refresh-index` '
           '③ `check_methods_health.py` 0 ERROR ④ `replay_gate_report.py` 四项门禁')
+    # 目标级自证失败 ⇒ 非 0（2026-12-07 · I-0259）：让「静默缺失」在流水线层就断，
+    #   不靠人事后翻映射表。拦下判待判属设计行为，不在此列（只由上面的自证清单留痕）。
+    if globals().get('_SELF_VERIFY_BAD'):
+        print('[FAIL] 目标级自证未通过 %d 处 —— 见 state/回写自证_*.json'
+              % len(globals()['_SELF_VERIFY_BAD']), file=sys.stderr)
+        return 1
     return 0
 
 

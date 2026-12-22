@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.17.4] - 2026-12-22
+
+### 修订 · 同步历史路径中的 skilldev 名称
+
+- 将 CHANGELOG 历史条目中的 `.scratch/skilldev-slim/...` 路径同步为 `.scratch/dshdev-slim/...`，与当前目录名一致；不改本包职责、流程、触发词与判定。
+
 ## [0.17.3] - 2026-11-24
 
 ### 改 · 复核域改两栏清单（此前 chips 与行首域名重复）
@@ -352,7 +358,7 @@
 
 - SKILL.md 瘦身（承接度 0.09 ⇒ **先建册再搬**）：正文由「步骤名 ＋ 一句话判据 ＋ 册指针」构成，详规按主题下沉到 5 册（新建 `issues-schema.md`／`annotate-runbook.md`／`revise-runbook.md`／`delivery-and-gates.md`／`ops-notes.md`，共 +17,717 B，均经全库 grep 确认无同名冲突）；SKILL.md **20,456 → 12,279 B（−40.0%）**，达 M 档 ≤12,288 线
 - 只搬家不删内容、不动触发面：`description`／`summary`／「## 何时使用」与 8 个节标题逐字未改；4 个步骤名与全部判据名留在正文（改后逐条 grep 命中 ≥1）；每册均在「需要它的那一步」内联出指针，资源索引表同步补册行
-- 依据：瘦身计划 §二（M 档 ≤12 KB）· §三（S3 搬家 ＋ 指针化，四条硬纪律）· §五（验收九条）；工单 `.scratch/skilldev-slim/issues/T10-batchB-build-or-trim.md`（批 B 第 1 包）
+- 依据：瘦身计划 §二（M 档 ≤12 KB）· §三（S3 搬家 ＋ 指针化，四条硬纪律）· §五（验收九条）；工单 `.scratch/dshdev-slim/issues/T10-batchB-build-or-trim.md`（批 B 第 1 包）
 - **承接方式 = 先建册**（本包承接度 0.09，无册可接）：新建 5 册（`issues-schema.md`／`annotate-runbook.md`／`revise-runbook.md`／`delivery-and-gates.md`／`ops-notes.md`，合计 +17,717 B），既有 `examples.md` 原位未动；**真删减 = 无**。
 - **版本语义声明改为指针**（承 T12 · 裁定 Q11′②）：`CHANGELOG` 首行原 `X/Y/Z` 自定义记号 → 指向建仓 `docs/ENGINEERING.md` §3.5 的一行指针。
 

@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/IBD%20%E6%96%B9%E6%B3%95%E8%AE%BA%E5%AD%A6%E4%B9%A0%E4%B8%8E%E7%BB%B4%E6%8A%A4-blue" alt="displayName">
-  <img src="https://img.shields.io/badge/version-1.42.20-green" alt="version">
+  <img src="https://img.shields.io/badge/version-1.42.26-green" alt="version">
   <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT">
 </p>
 
@@ -18,7 +18,7 @@
 
 - **蒸馏域**：S0-S7 全流程——**材料来源由用户定**（单文件/文件夹/项目/已接入的库）→ 材料准备（三阅读包）→ 多专家并行蒸馏 → 综合成文（写作范式）→ 模拟回复演练 → 共通点蒸馏 → 沉淀入库（索引刷新 + 护栏校验）
 - **维护域**：库结构健康——29 项护栏体检 → 修复工具箱（先 dry-run）→ 复验幂等
-- **随包工具链**：36 个脚本（索引体系 / 落库 / 门禁 / 修复 / 拆分 / 迁移 / 快照对比），全部支持 `--methods-root` 或 `$METHODS_ROOT`
+- **随包工具链**：35 个脚本（索引体系 / 落库 / 门禁 / 修复 / 拆分 / 迁移），全部支持 `--methods-root` 或 `$METHODS_ROOT`
 - **库规范单一事实源**：[references/methods-guide.md](references/methods-guide.md)（目录结构 / 条目结构 / 索引机制 / 规模化拆分）
 
 ## ✨ 快速开始
@@ -67,7 +67,7 @@ python scripts/update_expert_md.py --entries batch.json --methods-root ~/methods
 
 ```
 SKILL.md                 双域流程 SOP（蒸馏域 S0-S7 + 维护域 3 步）
-scripts/                 36 个随包脚本（下表为示例；全量清单见 references/methods-guide.md）
+scripts/                 35 个随包脚本（下表为示例；全量清单见 references/methods-guide.md）
   refresh_index.py         索引一键刷新（parse→gen_index→gen_toc→gen_entry）
   parse_titles.py          条目解析 → parsed_titles.txt
   gen_index.py             生成 _generated/方法论调用索引.md
@@ -88,6 +88,9 @@ CHANGELOG.md             版本记录
 
 ## 📌 近期更新
 
+- **2026-12-09 · v1.42.23**：**删除零调用的 `snapshot_entries.py`**。该脚本 2026-10-19 随包，验收规则为「三次实战（案名归一／重蒸回写／编号迁移）不足两次即删」；实测 7 周零调用（`state/` 无产物、`tasks/` 无调用脚本），按规则移除，随包脚本 36→35，四处计数同步。
+- **2026-12-09 · v1.42.22**：**两处「只在包外跑」的判据进包**。① `apply_rewrite.sentence()` 内置**空句回退取句**——首句实质字符 <15 时按 `。` 回看取实质最多句，并剥句首漂移的纯引注括号（实质括号保留）；该逻辑 2026-11-14 起只在 `tasks/_rw_fix_20261114.py` 猴补丁里，换批换机即失效。② 拒收明细**按 reason 分栏**（`guard_rewrite.print_rejected()`／`apply_rewrite.print_gate_rejects()`），每栏附处置提示、同类计数与「另有 N 处」显式提示，替代原先「前 5 条流水、成因混排」。自测 10 项（回退正负例／括号不误剥／常规行回归／抛错不静默／两处分栏输出）。
+- **2026-12-07 · v1.42.21**：**回写「目标级自证」＋ 自评并列机检读数**。① `apply_rewrite.py` 新增 `multiplicity_report()`（S6a 合行盘点：组数 × 目标数 与展开计划行数恒等对账）与 `target_self_verify()`（每个计划目标必须落到「写／已在库／替换／同义待判／待判定／不投」之一；声明已写须读回原文，读不回或漏记即 **rc=1**，清单落 `state/回写自证_*.json`）——堵的是 2026-12-05 瑞华「一行三源对三目标被闸门整组拦下、三条全未落库而『待判 0＋门禁 5/5』两侧不显形」；② `distill-methods.md` §S5 增项二：自评表须并列「机检原始读数」（HIGH/WARN 拆灰区／正文），缺行即抽检 `drift`。自测 9/9（合行对账正例、漏记／读不回／未知目标三类负例）。
 - **2026-12-06 · v1.42.20**：**补入口规范 ＋ 去过程痕迹 ＋ 入口回预算**。① `guard_case_write.py`／`insert_entries.py` 补 shebang、删残留 `coding` 声明（工程层 A1 各 2 条）；② `SKILL.md`／`distill-methods.md`／`methods-guide.md` 的「判 I-xxxx」式编号改为自包含陈述，`distill-methods.md` 的「S4-0D」节标题与一行实证句去掉日期戳（该形态第 2 次复发）；③ 入口 10,278 → **9,958 字符**回到 10,000 预算内，删的是四处「入口与册内两处复述」（册增 0，判据与细则仍在册）。条目不变，护栏 ERROR 0。
 - **2026-12-05 · v1.42.19**：**锚点形态前置闸（C8）＋合行落地规矩**。① `check_expert_output.py --stage final` 新增 C8 断言：对照锚点行出现冒号形态（带编号）或反引号形态即 FAIL——原 `final` 档不校验锚点形态，冒号/反引号能过 S5 门禁、到 S7 静默归零（2026-12-05 批 64 行反引号形态靠事后归一救回）；同批收窄 `--dir` 扫描面，排除 S5 单案范式稿（七节体例，另有门禁）。② `references/distill-methods.md` 新增「S4-0D 锚点形态两层分治」（分析卡 `[强化:F-…]`／产出稿 `[强化 F-…] 短语`）与「合行与双挂的合规写法」：双挂须写闸门关键词、合行须拆 1:1、清单型 WL 载体不走回写器。③ 实证：瑞华 AN0189 合行三源拼三目标，回写只取首源 ⇒ 闸门整组拦 ⇒ PL-020243／WL-170005／WL-130010 三条全未落库而验收单记「待判 0」，已拆行并手工补写。条目不变，护栏 ERROR 0。
 - **2026-12-05 · v1.42.18**：**回写门禁⑤双形态探针**。`replay_gate_report.py` 的「拟条数↔分配数」原只认 `### 拟：`，而 S7-a **写终号**会把标题改写成 `### PL-010343｜标题`，于是**写终号之后**再复检一律报「拟 0 ≠ 分配 N」——2026-12-05 批 20 个「案×轨」全部假阳性。改为双形态探针（`### 拟：` 或 `### PL-/S-+4 位号+｜|`），复检由 3／5 升至 **5／5**（拟 157 ＝ 分配 157）。判据不变、只是探针形态放宽；写终号前跑同样成立。条目不变，护栏 ERROR 0。

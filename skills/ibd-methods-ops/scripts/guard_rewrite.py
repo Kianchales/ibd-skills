@@ -8,10 +8,22 @@
 
 **三条判据**：
 
-- **A 一句多投（硬拦）**：同一 `(案名, 新案条目编号, 实证句)` 投向 ≥2 个目标编号
-  ⇒ **整组拒绝**（不做「留一个」——无依据判断该留哪个，属多解越权）。
-  唯一放行口：映射表该行「说明」列显式含 `双投` / `两处均贴` / `双条目` / `准许多投`
-  / `准双投`，或计划行带 `allow_multi: true`。**这是书面声明，不是默认值。**
+- **A 一句多投（2026-12-12 重写：从「一律硬拦」改为「按覆盖率分档放行」）**：
+  同一 `(案名, 新案条目编号, 实证句)` 投向 ≥2 个目标编号时，**不再一律拒绝**，按两条
+  路径放行／拦截：
+
+  1. **书面声明放行**：映射表该行「说明」列显式含 `双投` / `两处均贴` / `双条目` /
+     `准许多投` / `准双投`，或计划行带 `allow_multi: true`。**这是声明，不是默认值。**
+  2. **覆盖率分档放行**：未声明但**每个目标**的 2-gram 覆盖率均 ≥ `--min-cov`（默认
+     0.15）⇒ 判为**合法多投放行**（报告里标 `multi_cov_ok`）。理由：投行方法论的真实
+     形态本就是「一条判据同时强化多个条目」，旧口径把常态当异常，导致 2026-12-12 批
+     **202 组全被拦下、又全被「双投」二字放行**，闸门事实上退化为格式检查。
+  3. **仍硬拦**：未声明且**存在低于阈值的目标**，或覆盖率无法计算（未提供 `methods/`、
+     句子过短 <12 实质字符、目标正文缺失）⇒ 拒，`detail` 区分 `low_cov_target` 与
+     `cov_unavailable` 两种成因，各自给不同处置。
+
+  回退开关：`--strict-multi` 恢复旧口径（多目标未声明一律拒），用于历史批次复现。
+  ⚠ 不做「留一个目标」——无依据判断该留哪个，属多解越权。
 - **B 主题覆盖度（只排序、只告警，不拦）**：句子 vs 目标条目**现有**正文的 2-gram 覆盖率。
   为什么不拦：实测「<0.15 即删」的 18 条中至少 5 条为真相关（未回函替代程序、知识产权
   资产体系、改性塑料路线之争等）⇒ **阈值删除＝误杀**。覆盖率只能把可疑项排到前面给人看。
@@ -61,8 +73,10 @@ if hasattr(sys.stdout, 'reconfigure'):
 
 # 双投放的书面声明词（映射表「说明」列）
 ALLOW_RE = re.compile(r'双投|两处均贴|双条目|准许多投|准双投')
-# 覆盖率告警阈值（**只告警不拦**，见模块注释 B）
+# 覆盖率阈值（**既作告警线，也作判据 A 的多投分档线**，见模块注释 A/B）
 WARN_COV = 0.15
+# 判据 A 回退开关：True 时恢复 2026-12-12 前的旧口径（多目标未声明一律拒）
+STRICT_MULTI = False
 # 2-gram 归一：去标点与空白
 _PUNC = re.compile(r'[\s，。；：、（）()「」『』“”"\'—\-／/·．,.;:%？！《》｜|]')
 
@@ -186,26 +200,62 @@ def check(rows, body_of=None):
         allowed = any(g.get('allow_multi') or ALLOW_RE.search(g.get('note') or '') for g in grp)
 
         covs = {}
+        empty_targets = []
         # 短句（实质字符 <12）不算覆盖率：2-gram 太少，极易满覆盖（实测 `PAGE 62（招股书）`
         #   类短句对多个条目都算出 1.000），会给出假的安全感。
         if body_of and substantive(emp) >= 12:
             for t in targets:
-                covs[t] = round(coverage(emp, body_of(t) or ''), 3)
+                _b = body_of(t) or ''
+                if not _b.strip():
+                    empty_targets.append(t)   # 编号写错／条目不存在：比「覆盖率低」更该先说
+                covs[t] = round(coverage(emp, _b), 3)
 
         if len(targets) > 1 and not allowed:
-            rejected.append({
-                'case': case, 'new': new, 'targets': targets,
-                'reason': 'multi_target_same_sentence',
-                'detail': '同一句投向 %d 个目标；无「双投/两处均贴/双条目/准许多投」声明'
-                          '⇒ 整组拒绝，须逐个目标分别取句或书面声明双投' % len(targets),
-                'cov': covs, 'emp': emp[:90],
-            })
-            continue
+            # 判据 A（2026-12-12 重写）：先看覆盖率能否「全达标」，能则按合法多投放行；
+            #   否则按成因二分拒收（低覆盖目标 / 覆盖率不可算），两者处置不同。
+            if covs and not STRICT_MULTI:
+                low = {t: v for t, v in covs.items() if v < WARN_COV}
+                if not low:
+                    pass                      # 全目标达标 ⇒ 合法多投，落到下方逐行 ok
+                elif empty_targets:
+                    rejected.append({
+                        'case': case, 'new': new, 'targets': targets,
+                        'reason': 'multi_target_same_sentence（target_body_missing）',
+                        'detail': '目标 %s 在库内取不到正文（编号写错／该条目不存在）⇒ 先核编号，'
+                                  '再决定取句或改目标' % '、'.join(empty_targets),
+                        'cov': covs, 'emp': emp[:90],
+                    })
+                    continue
+                else:
+                    rejected.append({
+                        'case': case, 'new': new, 'targets': targets,
+                        'reason': 'multi_target_same_sentence（low_cov_target）',
+                        'detail': '同一句投向 %d 个目标，其中 %d 个覆盖率 < %.2f ⇒ 须逐目标分别取句'
+                                  '（换例证/换口径），或书面声明「双投/两处均贴」'
+                                  % (len(targets), len(low), WARN_COV),
+                        'cov': covs, 'emp': emp[:90],
+                    })
+                    continue
+            else:
+                rejected.append({
+                    'case': case, 'new': new, 'targets': targets,
+                    'reason': 'multi_target_same_sentence（cov_unavailable）',
+                    'detail': '同一句投向 %d 个目标，且覆盖率无法评估（%s）⇒ 补齐库正文重跑，'
+                              '或按要求交付：拆行逐目标取句／书面声明「双投/两处均贴」'
+                              % (len(targets),
+                                 '--strict-multi 已开启' if STRICT_MULTI else
+                                 ('句子过短＜12 实质字符' if not covs and body_of else '未提供 methods/ 库正文')),
+                    'cov': covs, 'emp': emp[:90],
+                })
+                continue
 
         for g in grp:
             g = dict(g)
             g['cov'] = covs.get(g['target'])
-            g['guard'] = 'allow_multi' if len(targets) > 1 else 'ok'
+            if len(targets) > 1:
+                g['guard'] = 'allow_multi' if allowed else 'multi_cov_ok'
+            else:
+                g['guard'] = 'ok'
             ok.append(g)
             if g['cov'] is not None and g['cov'] < WARN_COV:
                 warns.append({'case': case, 'new': new, 'target': g['target'],
@@ -287,17 +337,50 @@ def load_from_maps(root):
     return rows, skipped
 
 
+def print_rejected(rejected):
+    """拒收明细**按 reason 分栏**打印（2026-12-09 工具化）。
+
+    原为逐条流水，成因混排 ⇒ 每批都要人工反推「这条为什么被拦」（I-0240 裁定③）。
+    分栏后同类并列，处置动作可照栏批量做；栏内仍**全量打印不截断**——本模式是人工
+    定夺入口，漏条比刷屏更贵。reason 自带括注（如 `low_topic_coverage（只告警…）`）
+    时按首个括号截断归栏，保证同一判据不被拆成多栏。
+    """
+    _TIP = {
+        'empty_sentence': '取句退化成空壳／占位符 → 改写实证行为完整句，或核对取句回退日志',
+        'multi_target_same_sentence': '多目标同句 → 低覆盖目标改取差异化句子（换例证/换口径）；'
+                                      '全目标覆盖度达标即自动放行，或书面声明「双投／两处均贴」',
+        'sentence_duplicated_beyond_plan': '计划外语料重复 → 删重复行或把该目标补进计划',
+        'low_topic_coverage': '与目标条目主题重叠低 → 只告警不拦，人工判是否张冠李戴',
+    }
+    _by = collections.defaultdict(list)
+    for r in rejected:
+        _by[re.split(r'[（(]', r['reason'])[0]].append(r)
+    for _rsn, _rs in sorted(_by.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        print('  ▸ %s ×%d —— %s' % (
+            _rsn, len(_rs), _TIP.get(_rsn, '判据见 references/distill-methods.md')))
+        for r in _rs:
+            print('   [拦] %s %s → %s' % (r['case'], r['new'], '/'.join(r['targets'])))
+            print('        %s' % r['detail'])
+            if r['cov']:
+                print('        覆盖度：%s' % '，'.join('%s=%.3f' % (k, v) for k, v in r['cov'].items()))
+            print('        句：%s' % r['emp'])
+
+
 def main():
-    global WARN_COV
+    global WARN_COV, STRICT_MULTI
     ap = argparse.ArgumentParser(description='回写闸门：一句多投／主题匹配（I-0235）')
     ap.add_argument('--methods-root', default=None, help='工作区根（其下含 methods/ 与 cases/）')
     ap.add_argument('--plan', default=None, help='计划 JSON（自定义脚本先导出计划再校验）')
     ap.add_argument('--verify', action='store_true', help='写后自检：库内同句计数')
     ap.add_argument('--json', default=None, help='违规报告输出路径')
-    ap.add_argument('--min-cov', type=float, default=WARN_COV, help='覆盖率告警阈值（默认 %.2f，只告警）' % WARN_COV)
+    ap.add_argument('--min-cov', type=float, default=WARN_COV,
+                    help='覆盖率阈值（默认 %.2f）；既作告警线，也作判据 A 的多投分档线' % WARN_COV)
+    ap.add_argument('--strict-multi', action='store_true',
+                    help='回退旧口径：多目标未书面声明一律拒（2026-12-12 前的行为）')
     a = ap.parse_args()
 
     WARN_COV = a.min_cov
+    STRICT_MULTI = a.strict_multi
     root = a.methods_root or os.getcwd()
 
     if a.plan:
@@ -330,16 +413,16 @@ def main():
 
     print('闸门源：%s' % src)
     _rc = collections.Counter(r['reason'] for r in rejected)
+    _gm = collections.Counter(g.get('guard') for g in ok)
     print('通过 %d 条 ｜ 硬拦 %d 处 %s ｜ 覆盖率告警 %d 条' % (
         len(ok), len(rejected),
         ('（' + '，'.join('%s %d' % (k, v) for k, v in _rc.items()) + '）') if _rc else '',
         len(warns)))
-    for r in rejected:
-        print('   [拦] %s %s → %s' % (r['case'], r['new'], '/'.join(r['targets'])))
-        print('        %s' % r['detail'])
-        if r['cov']:
-            print('        覆盖度：%s' % '，'.join('%s=%.3f' % (k, v) for k, v in r['cov'].items()))
-        print('        句：%s' % r['emp'])
+    if _gm.get('allow_multi') or _gm.get('multi_cov_ok'):
+        print('   多投放行：声明放行 %d 条 ｜ 覆盖度达标放行 %d 条' % (
+            _gm.get('allow_multi', 0), _gm.get('multi_cov_ok', 0)))
+    # 2026-12-09：拒收明细按 reason 分栏打印（工具化，判据见 print_rejected 文档串）。
+    print_rejected(rejected)
     if warns:
         warns.sort(key=lambda x: x['cov'])
         print('   —— 覆盖度最低 5 条（**仅告警，不自动删**）——')
