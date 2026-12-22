@@ -146,7 +146,7 @@ def main():
     #
     # 2026-10-18 改（承普查 ⑦-1）：**不再维护第二份包名清单**。旧实现用正则
     #   `^(ibd-|skill-publish-pipeline$|skills-constitution$)` 判治理域 ⇒ 只覆盖 12/25
-    #   个自建包，`skilldev-*` 9 包与 rule-capture／life-manager／obsidian／pdf-ocr-toolkit／
+    #   个自建包，`dshdev-*` 9 包与 rule-capture／life-manager／obsidian／pdf-ocr-toolkit／
     #   hjyweb-accounting-fetch／win-crash-forensics 全部**静默不检**，而输出照样报
     #   「OK: 44 包一致」（分母是目录数）。现改为从 `check_conformance.tier_of()` 派生：
     #   `tier != external` 即治理域。非包目录（docs／.scratch／.workbuddy／trigger-eval）
