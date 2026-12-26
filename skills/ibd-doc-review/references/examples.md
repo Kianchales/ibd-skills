@@ -1,5 +1,7 @@
 # 使用示例（examples.md）
 
+> **DSH 现势注**：本册内容来自旧 WorkBuddy 环境；文中的 `tencent-docx` / `tencent-docs-routing` / `tencent-local-office-edit` 当前 DSH 不可用，仅作旧环境记录。
+
 > 三个典型场景，展示「触发 → 执行 → 产出」全链路，帮助新使用者快速上手。
 
 ## 示例 1：把已有 Word 改成反馈回复样式（最常用）
@@ -27,7 +29,7 @@
 **执行链路**：
 1. S1 识别：正式文档 → 招股书版（000-009）
 2. S2 加载：`assets/templates/报告模板.docx`
-3. S3 路由：新建 → `tencent-docx` 创作（声明按 000-009 样式生成）；不可用则脚本兜底（以模板为基底组装 document.xml）
+3. S3 路由：新建 → `tencent-docx`（旧 WorkBuddy；当前 DSH 不可用）创作（声明按 000-009 样式生成）；不可用则脚本兜底（以模板为基底组装 document.xml）
 4. S4 映射：章标题→001（黑体 16pt 居中分页前）、节标题→002（黑体 14pt）、小节→003、正文→000、单位行→008、备注→009
 5. S5 规则：一级用「一、」或自定义编号，二级「（一）」依九级链顺延
 6. S6 校验：`--scenario 招股书` → PASS
@@ -41,7 +43,7 @@
 
 **执行链路**：
 1. S1 识别：局部调整 → 场景 C
-2. S3 路由：`tencent-local-office-edit` 实时编辑（唯一编辑中枢）
+2. S3 路由：`tencent-local-office-edit`（旧 WorkBuddy；当前 DSH 不可用）实时编辑（旧环境唯一编辑中枢）
 3. 按 `style-map.md` / `rules.md` 应用：表格三线表（上下 1.5pt/内部 0.5pt、表头加粗居中、单元格垂直居中）、正文 000 样式
 4. S6 校验：`check_styles.py` 确认无裸段落/无空段落
 5. S7 声明：列出修改点清单

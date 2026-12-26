@@ -1,5 +1,7 @@
 # 使用流程细则（执行流程 · 格式核对 · 复核交付）
 
+> **DSH 现势注**：本册内容来自旧 WorkBuddy 环境；文中的 `tencent-docx` / `tencent-docs-routing` / `tencent-local-office-edit` 当前 DSH 不可用，仅作旧环境记录。
+
 > 本文承接 SKILL.md「使用流程」的**执行细则**——动手做的时候翻这里。
 > **分工**：SKILL.md 留「进门看什么」（场景决策树 + 样式应用铁律）；本文装「做到哪一步查什么」（S1-S7 执行流程 / 格式核对模式 / 批注与修订复核交付模式）。
 >
@@ -41,10 +43,10 @@
 ├─ 场景A：已有 docx，整套套用样式 ──→ minimax-docx apply-template
 │     （source=用户文件, template=对应模板, output=新文件）
 │
-├─ 场景B：新建 docx（从模板基底填充）──→ tencent-docx 专业创作
+├─ 场景B：新建 docx（从模板基底填充）──→ tencent-docx（旧 WorkBuddy；当前 DSH 不可用）专业创作
 │     （创作时声明按 000-009 样式生成；或 minimax-docx create --template）
 │
-├─ 场景C：局部调整（某段/某表改样式）──→ tencent-local-office-edit 实时编辑
+├─ 场景C：局部调整（某段/某表改样式）──→ tencent-local-office-edit（旧 WorkBuddy；当前 DSH 不可用）实时编辑
 │     （唯一编辑中枢，按 style-map.md 手动应用 pStyle / 直接改格式）
 │
 ├─ 场景D：生成后校验样式 ──→ scripts/check_styles.py
@@ -83,9 +85,9 @@
 ```
 
 **工具调用顺序**（与文档生成工具链一致）：
-1. 新建创作 → `tencent-docx`（首选）；失败降级 `minimax-docx create`
+1. 新建创作 → `tencent-docx`（旧 WorkBuddy；当前 DSH 不可用；旧环境首选）；失败降级 `minimax-docx create`
 2. 已有文件整套套样式 → `minimax-docx apply-template`（实测通过，XSD 校验门禁防损坏）
-3. 局部微调/改段落样式 → `tencent-local-office-edit`（唯一编辑中枢）
+3. 局部微调/改段落样式 → `tencent-local-office-edit`（旧 WorkBuddy；当前 DSH 不可用；旧环境唯一编辑中枢）
 4. 样式校验 → 本 skill 自带脚本 [check_styles.py](../scripts/check_styles.py)
 5. **交付前综合核验 → [deliver_gate.py](../scripts/deliver_gate.py)（基础十项一次跑完、只输出结论行；批注版加 `--annotated`、修订版加 `--revised`）**
 
@@ -93,7 +95,7 @@
 
 | 失败场景 | 默认降级 | 交付说明 |
 |---------|---------|---------|
-| tencent-docx 不可用 | `minimax-docx create` | 注明降级方案 |
+| tencent-docx（旧 WorkBuddy；当前 DSH 不可用）不可用 | `minimax-docx create` | 注明降级方案 |
 | minimax-docx 不可用 | **脚本兜底**：以 `assets/templates/` 对应模板为基底（复制 styles.xml 等部件），仅替换 document.xml（段落 pStyle + 三线表） | 注明「脚本兜底生成」；覆盖不了的元素（封面/TOC/页眉页脚/页码/图片/修订）列出清单标注「待人工处理」 |
 | 局部编辑工具不可用 | 脚本直接修改 document.xml 的样式字段 | 注明降级；编辑器同步风险提示 |
 | 文档含脚本兜底覆盖不了的元素（封面/TOC/图片等） | 不硬撑——输出 Markdown + 样式应用说明 | 注明非最终形态，建议走专业工具 |

@@ -2,6 +2,21 @@
 
 > 版本规则（2026-09-10 用户裁定）：主版本 X 由用户裁定；功能变更 bump Y（次版本）；修 bug/描述修正 bump Z（修订号）；纯文档更新仅留痕不 bump。
 
+## [0.19.8] - 2026-12-27
+
+### 修订 · IBD 旧环境工具链标注与入口预算收口
+
+- `SKILL.md`、`references/delivery-chain.md`、`references/context-rules.md` 中旧 WorkBuddy 工具链统一标注「旧 WorkBuddy；当前 DSH 不可用」，去无条件必须／首选；`references/context-rules.md` 同时标注旧 Excel 工具。
+- `SKILL.md` 的旧 L2 接口段压缩为指向 `references/delivery-chain.md` §4 的一句，入口预算 10,272 → 9,980（≤10,000）。
+
+## [0.19.7] - 2026-12-25
+
+### 修订 · 文字表述口径与方法论库对齐（Z）
+
+- **综上／综上所述**：`writing-style.md`「反 AI 痕迹」改为按语境处理——该短语是方法论库固定收束句（招股书 PL-010142、回复 WL-180010），仅作段落衔接或高频套用时改；不再按 AI 痕迹裸词处理。
+- **称谓**：高频句法库旧「称谓切换」并入「称谓分域纪律」（WL-150038）——经营叙述用公司、法定声明/承诺用本公司、合规结论用发行人，同段不切换。
+- **机检 SOP**：`machine-check-fixmap.md` 明确「脚本 PASS ≠ 全部表述合格」；引文/来源标记降 WARN、保留原文；「综上」换写改为按库使用；更新来源标记识别与逐行引文规则；修正 `banned-terms.json` 的 `behavior.strong` 指针。
+
 ## [0.19.6] - 2026-12-20
 
 ### 修订 · 同步留痕中的 Skill 支线名称

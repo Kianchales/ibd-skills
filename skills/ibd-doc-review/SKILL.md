@@ -17,10 +17,12 @@ description: >
   触发词：「按招股书样式」「招股书排版」「按反馈回复样式」「问询回复格式」「核对格式」「格式自查」
   「校验批注」「校验修订」「检查项声明」「工作区怎么建」
   「复核这份文件」「全套复核」「全文复核」「核一遍」「过一遍这份稿子」「文档质检」
-version: 0.82.2
+version: 0.82.4
 agent_created: true
 ---
 # ibd-doc-review（IBD 投行格式复核）
+
+> **DSH 现势注**：本包在 DSH 当前 `modelInvocable:false` / `userInvocable:false`，不能自动调用；以下 `tencent-docx` / `tencent-docs-routing` / `tencent-local-office-edit` 均属旧 WorkBuddy 环境，当前 DSH 不可用，仅作旧环境记录。
 
 管投行 Word 文档格式的。三件事：套招股书／反馈回复标准样式（模板可改）、过一遍查格式问题（序号、日期、金额、标点、简称、表格）、定章节复核的交付规范与门禁。**出清单不碰文件**。
 
@@ -92,7 +94,7 @@ agent_created: true
 
 > **完全独立**——不依赖多角色团队、不依赖特定知识库。
 
-**必须**：Word 处理工具其一（`minimax-docx`〔🟨市场〕／`tencent-docx`〔🟦内置〕）＋ 随包脚本；**推荐**：`tencent-local-office-edit`、模板 docx；**可选**：金融终端、全文检索、知识库。层级表与缺失后果 → [toolchain.md](references/toolchain.md) §一。
+**旧 WorkBuddy 环境必需**：Word 处理工具其一（`minimax-docx`〔🟨市场〕／`tencent-docx`〔旧 WorkBuddy；当前 DSH 不可用〕）＋ 随包脚本；**旧环境推荐**：`tencent-local-office-edit`〔旧 WorkBuddy；当前 DSH 不可用〕、模板 docx；**可选**：金融终端、全文检索、知识库。本包当前在 DSH 不可自动调用；层级表与缺失后果 → [toolchain.md](references/toolchain.md) §一。
 
 ### 脚本与册
 

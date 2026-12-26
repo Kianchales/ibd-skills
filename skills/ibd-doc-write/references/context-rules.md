@@ -1,5 +1,7 @@
 # 上下文管理 · 失败降级 · 输出格式
 
+> **DSH 现势注**：本册内容来自旧 WorkBuddy 环境；文中的 `tencent-docx` / `tencent-docs-routing` / `tencent-local-office-edit` 当前 DSH 不可用，仅作旧环境记录。
+
 > 适用：🟢 通用（所有文档类型）
 > 归属：ibd-doc-write
 
@@ -16,13 +18,13 @@
 
 | 失败场景 | 立即动作 | 交付物披露要求 |
 |---------|---------|--------------|
-| Word 生成 skill 报错 | 换备选（tencent-docx ↔ tencent-local-office-edit 手动 OOXML） | 注明降级方案与格式合规复核提示 |
-| Excel 生成 skill 报错 | 换备选（sheetagent ↔ tencent-local-office-edit） | 注明降级方案 |
+| Word 生成 skill 报错 | 换备选（tencent-docx（旧 WorkBuddy；当前 DSH 不可用） ↔ tencent-local-office-edit（旧 WorkBuddy；当前 DSH 不可用）手动 OOXML） | 注明降级方案与格式合规复核提示 |
+| Excel 生成 skill 报错 | 换备选（sheetagent（旧 WorkBuddy；当前 DSH 不可用） ↔ tencent-local-office-edit（旧 WorkBuddy；当前 DSH 不可用）） | 注明降级方案 |
 | 多维专业意见缺失 | 标"待补"，不编造；向使用者/负责人催办 | 报告中注明"XX 维度待专家补充" |
 | 数据缺失 | 不编造，写"待补"+说明需提供什么 | 文末"待客户/上游提供资料清单" |
 | 长文档质量衰减 | 分章节交付 + 跨节术语/数据对照 | 最终全文一致性复核声明 |
 | 自检/校验未过 | 返回对应环节修复重跑 | 校验结果摘要（G1-G4 状态） |
-| 排版引擎异常 | 尝试 tencent-local-office-edit 或输出 Markdown | 注明"因排版引擎异常采用备选方案，格式合规性须人工复核" |
+| 排版引擎异常 | 尝试 tencent-local-office-edit（旧 WorkBuddy；当前 DSH 不可用）或输出 Markdown | 注明"因排版引擎异常采用备选方案，格式合规性须人工复核" |
 
 **核心原则**：绝不因工具失败降低质量标准；降级必须披露；给使用者/负责人明确下一步。
 

@@ -59,5 +59,5 @@
 ## 七、踩坑与口径争议
 
 - **口径争议登记**：<专家 vs 写作角色数据冲突 → 按原文采用，登记统一裁定>
-- **事故/护栏**：<现场只举手，写「已记下（R-/I-编号）」；详规见 docs/pending-rules.md 与 docs/incident-log.md>
+- **事故/护栏**：<现场只举手，写「已记下（R-/I-编号）」；详规见 docs/pending-rules/ 与 docs/incident-log/>
 ```

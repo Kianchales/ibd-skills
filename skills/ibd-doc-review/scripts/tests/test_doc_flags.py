@@ -40,7 +40,9 @@ SKILLS_ROOT = os.path.abspath(os.path.join(PKG, ".."))
 RX_FLAG = re.compile(r"(?<![\w-])--[a-z][a-z0-9-]{1,24}")
 RX_SCRIPT = re.compile(r"([\w\-.]+\.py)")
 # 外部 CLI 的参数（minimax-docx apply-template 等）无法用本仓 argparse 校验，整行跳过
-EXTERNAL_TOOLS = ("minimax-docx", "tencent-docx", "tencent-local-office-edit",
+# 旧 WorkBuddy 工具名（tencent-docx / tencent-local-office-edit）仅保留为旧文档参数检查的跳过名单；
+# 当前 DSH 不可用，不代表当前工具链。
+EXTERNAL_TOOLS = ("minimax-docx", "tencent-docx", "tencent-local-office-edit",  # tencent-* 两个为旧 WorkBuddy 历史名
                   "officecli", "pymupdf", "apply-template")
 DEPRECATED = ("已撤除", "已废弃", "已移除", "不再支持", "deprecated", "已下线")
 ALWAYS_OK = {"--help"}

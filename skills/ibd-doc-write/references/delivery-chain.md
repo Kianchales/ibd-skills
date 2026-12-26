@@ -1,5 +1,7 @@
 # 交付链路与通道详规（delivery-chain.md）
 
+> **DSH 现势注**：本册内容来自旧 WorkBuddy 环境；文中的 `tencent-docx` / `tencent-docs-routing` / `tencent-local-office-edit` 当前 DSH 不可用，仅作旧环境记录。
+
 > 适用：🟢 通用——所有文档类型写完草稿后都要走的本段链路。
 > 归属：ibd-doc-write。本册承载 **SKILL.md §3（格式落地串联）／「依赖与工具」中闸门与通道细节／「与内置文件操作层（L2）的接口」** 的详规；SKILL.md 只留步骤名 ＋ 一句话判据 ＋ 本册指针。
 
@@ -40,7 +42,7 @@
 - 为什么必须：本 skill 只产出内容草稿，样式落地与格式核对全靠它；**没有它交付物只能是未排版文档**，无法通过投行格式审查
 - `deliver_gate.py` 的两种模式直接嵌进本 skill 流程：`--md`（①'' 套样式**前**预检：标点全半角/禁用词/占位符/锚点/结构）与 `--docx`（④ 交付件全套十项，exit 0/1 即判据）。**review < 0.15.7 时无此脚本**，两步降级为「手工自查标点全半角 + `check_content.py --checks text`」
 
-**🔴 必须 · `tencent-docx`〔🟦内置〕 / `minimax-docx`〔🟨官方市场〕（docx 生成，二选一）**
+**🔴 旧 WorkBuddy 环境必需 · `tencent-docx`（旧 WorkBuddy；当前 DSH 不可用） / `minimax-docx`〔🟨官方市场〕（docx 生成，二选一；本包在 DSH 当前不可自动调用）**
 - 用途：生成/编辑 Word 文档（minimax-docx 还能把模板样式套到已有文档）
 - 为什么必须：docx 成品的唯一产出通道；**没有它只能输出 Markdown**，交付物需人工转 Word
 
@@ -74,11 +76,11 @@
 
 > 依据「产物型任务两层路由模型」。
 
-本包是**产物型入口**（L1 作业层）——管「文档类产物的活该怎么做」；**落到哪个工具执行归内置 `tencent-docs-routing`（L2）**：
+本包是**产物型入口**（L1 作业层）——管「文档类产物的活该怎么做」；**落到哪个工具执行归旧 WorkBuddy 内置 `tencent-docs-routing`（L2；旧 WorkBuddy；当前 DSH 不可用）**：
 
 | 情形 | 由谁做 |
 |---|---|
-| 通道选择（`tencent-docx`／`local-office-edit`／`minimax-docx`／`officecli` 等） | **归 L2**；本包不自行分派、不覆盖其分支 |
+| 通道选择（`tencent-docx`〔旧 WorkBuddy；当前 DSH 不可用〕／`local-office-edit`〔旧 WorkBuddy；当前 DSH 不可用〕／`minimax-docx`／`officecli` 等） | **归 L2**；本包不自行分派、不覆盖其分支 |
 | **任务性质判定与表述整形** | **本包**——把任务判清并表述成 L2 认得的形态（「新建文档」vs「编辑既有文档」vs「整篇美化」），使其落到正确通道 |
 | docx 工具的首选与降级序 | **L2.5 层**；本包依赖表按 🔴🟡🟢 分层标注，与之一致 |
 

@@ -24,7 +24,7 @@ python scripts/check_gates.py demo.md
 扫描行数：2；命中：1（HIGH 1 / WARN 0 / INFO 0）
 [HIGH] G2-绝对化 | L1 | 词:「独一无二」| 发行人营业收入达到30.2亿元，本产品独一无二...
 ---
-提醒：HIGH=须改；WARN=带来源标注，人工确认；INFO=裸数字粗筛，多数为正常序号，请人工复核。
+提醒：HIGH=须改；WARN=带来源标注或引文，人工确认；INFO=裸数字粗筛，多数为正常序号，请人工复核。
 ```
 
 脚本只查机械项；语义项（来源/口径/论证）仍需按 `references/antipatterns.md` 人工核对。
@@ -56,5 +56,5 @@ python scripts/check_data.py --input demo.md
 ## 示例 3：自测（回归）
 
 ```bash
-python scripts/tests/test_check_gates.py   # 9/9 通过（扫描 5 例 ＋ 输出契约 4 例）
+python scripts/tests/test_check_gates.py   # 14/14 通过（扫描 10 例 ＋ 输出契约 4 例）
 ```

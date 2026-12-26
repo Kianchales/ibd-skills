@@ -385,7 +385,7 @@ CONVENTIONS（判据集）
 | 改库结构/新增目录 | `methods-guide.md` ＋ 生成器 glob | `refresh_index.py` → 覆盖审计 |
 | 改工程范式/加检查码 | `ENGINEERING.md` ＋ `check_conformance.py` | 工程体检 ＋ **阳性对照** |
 | 新增体系级判据 | `CONVENTIONS.md` §一（须有裁定来源） | — |
-| 事故处置 | `docs/incident-log.md` | 三选一（护栏/裁定不设/待办） |
+| 事故处置 | `docs/incident-log/`（按域） | 三选一（护栏/裁定不设/待办） |
 
 ---
 

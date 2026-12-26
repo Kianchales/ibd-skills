@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [1.42.27] - 2026-12-27
+
+### 修订 · 经验台账按域拆分后的引用路径对齐（Z）
+
+- `references/library-rules.md` 与 `references/templates/tpl_蒸馏笔记.md` 中事故、规则台账的引用由单文件改为按域目录：`docs/incident-log/`、`docs/pending-rules/`，与经验台账按域拆分后的实际落点一致；不改条目判据与内容。
+
 ## [1.42.26] - 2026-12-20
 
 ### 修订 · 同步留痕中的 Skill 支线名称

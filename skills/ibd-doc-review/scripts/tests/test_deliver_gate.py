@@ -10,11 +10,11 @@ test_deliver_gate.py — deliver_gate.py 自测（含批注/修订挂载开关�
   A2. 禁词作用域（文档类型敏感 · 回归护栏）
     19. 反馈回复：「经核查，保荐机构认为…」→ 禁用词 PASS（规范句式）
     20. 招股书：同句式 → FAIL（PL-05 正文零容忍）
-    21. 绝对化用语 / legacy 宣传语 → 全场景 FAIL
+    21. 自评式绝对化 / legacy 宣传语 → 全场景 FAIL；主体依赖绝对化词 → 提示档
     22. MINOR 档（提示类）→ 不阻断，但提示可见
     23. --ban 追加词 → 按阻断档生效
     24. 「唯一」同见 legacy_ban/absolute → absolute 的 MINOR 生效（装载优先级回归 2026-10-09）
-    25. 同族反向：CRITICAL 不被 legacy 覆盖放松 → 仍阻断
+    25. 主体依赖绝对化词（世界第一等）→ MINOR 提示不阻断；故意/刻意触发词可检出
   B. --annotated 挂载（批注三项）
      4. 合规批注件（2 条）→ 十二项全 PASS
      5. 批注结构违规（段落数≠4 / 标签行未加粗 / 编号格式错 / 编号重复）→ FAIL
@@ -344,8 +344,8 @@ class TestBanScope(TmpDirMixin, unittest.TestCase):
         self.assertEqual(rc, 1, out)
 
     def test_03_absolute_banned_in_all_scenarios(self):
-        """绝对化用语与文档类型无关 → 回复场景同样 FAIL（用仍为阻断档的词）"""
-        rc, out = self._gate("公司为世界第一的供应商。", "反馈回复")
+        """剩余阻断档的绝对化（不存在法律风险）与文档类型无关 → 回复场景同样 FAIL"""
+        rc, out = self._gate("公司不存在法律风险。", "反馈回复")
         self.assertEqual(line_of(out, "禁用词红线").group(1), "FAIL", out)
         self.assertEqual(rc, 1, out)
 
@@ -368,11 +368,29 @@ class TestBanScope(TmpDirMixin, unittest.TestCase):
         self.assertIn("唯一", out)              # 提示不得静默丢弃
         self.assertEqual(rc, 0, out)
 
-    def test_03e_critical_absolute_survives_legacy_override(self):
-        """同族反向：优先级覆盖不得放松红线——absolute 的 CRITICAL（世界第一）仍须阻断"""
+    def test_03e_subject_dependent_absolute_is_advisory(self):
+        """主体依赖绝对化词（世界第一等）降提示档 → 不阻断，但提示须可见且带上下文"""
         rc, out = self._gate("公司为世界第一的供应商。", "招股书")
-        self.assertEqual(line_of(out, "禁用词红线").group(1), "FAIL", out)
-        self.assertEqual(rc, 1, out)
+        self.assertEqual(line_of(out, "禁用词红线").group(1), "PASS", out)
+        self.assertIn("世界第一", out)
+        self.assertIn("…", out)
+        self.assertEqual(rc, 0, out)
+
+    def test_03f_mental_state_trigger_words_detected(self):
+        """主观辩护触发词不得因正则写成字面量而漏检：故意、刻意都要命中"""
+        for body, word in (("公司不存在故意隐瞒的情形。", "故意"),
+                           ("公司刻意压低费用。", "刻意")):
+            rc, out = self._gate(body, "招股书")
+            self.assertEqual(line_of(out, "禁用词红线").group(1), "FAIL", out)
+            self.assertIn(word, out)
+            self.assertEqual(rc, 1, out)
+
+    def test_03g_third_party_absolute_is_advisory(self):
+        """第三方/事实陈述的绝对化属正常表述 → 提示档可见、不阻断（WL-150040 / PL-050221）"""
+        rc, out = self._gate("同行业可比公司A为国内领先企业。", "招股书")
+        self.assertEqual(line_of(out, "禁用词红线").group(1), "PASS", out)
+        self.assertIn("国内领先", out)
+        self.assertEqual(rc, 0, out)
 
     def test_03b_legacy_ban_banned_in_all_scenarios(self):
         """legacy 宣传语红线同为全场景 → 回复场景 FAIL"""

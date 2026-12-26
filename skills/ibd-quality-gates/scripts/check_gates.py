@@ -5,14 +5,14 @@
     python check_gates.py <文档.md|文档.txt> [--wordlist-dir 目录] [--json] [--out 报告路径]
 
 输出:
-    终端报告（HIGH=须改 / WARN=带来源标注需人工确认 / INFO=粗筛提示）
+    终端报告（HIGH=须改 / WARN=带来源标注或引文需人工确认 / INFO=粗筛提示）
     报告全文**落盘**（默认 <%TEMP%>/<文件名>.check_gates.log），末尾回路径；
     `--json` 走单一结构化出口，含 detail_log 指针（契约见 docs/ENGINEERING.md §4.4）
     退出码: 0=无 HIGH 命中, 1=存在 HIGH 命中, 2=文件/参数错误
 
 边界说明:
-    本脚本只做机械初筛。语义问题（来源真实性、口径一致性、论证完整性）
-    必须人工按 references/antipatterns.md 核对，脚本不能替代人工。
+    本脚本只做机械初筛。语义问题（来源真实性、口径一致性、论证完整性、
+    引文与自撰的区分）必须人工按 references/antipatterns.md 核对，脚本不能替代人工。
 """
 import argparse
 import json
@@ -26,8 +26,16 @@ if hasattr(sys.stdout, "reconfigure"):
 
 DEFAULT_WORDLIST_DIR = os.path.join(os.path.dirname(__file__), "..", "references")
 
-# 带这些标记的行，绝对化命中降级为 WARN（有来源撑腰，人工确认即可）
-SOURCE_MARKERS = ("来源：", "来源:", "来源=", "据", "援引", "引自")
+# 带具名来源标记的行，绝对化命中降级为 WARN（人工确认）。
+# 单字「据」不作来源标记：数据／依据／根据都含「据」，会把绝对化词误降为 WARN。
+SOURCE_RE = re.compile(
+    r"(?:来源\s*[：:=]|来源于|援引|引自|"
+    r"(?:据|根据)\s*[^，。；;、\n]{0,24}?"
+    r"(?:报告|公告|统计|数据|披露|年报|半年报|季报|招股说明书|募集说明书|"
+    r"问询|回复|Wind|iFinD|同花顺|榜单|数据库|官网|文件))"
+)
+# 引文内命中（引号内的原文）降级为 WARN：引文是转述，不按自撰措辞处理。
+_QUOTE_RE = re.compile(r"“[^”\n]*”|「[^」\n]*」|『[^』\n]*』|\"[^\"\n]*\"")
 
 # G1 裸数字粗筛：数字后面没有跟常见单位/时点字符，且不是序号/百分比/日期
 _UNIT_CHARS = "年月日%％倍页条名只支家轮项个次人亿美元千百十万亿兆吨千米厘分秒股债笔期号版"
@@ -47,7 +55,24 @@ def load_wordlist(path):
     return words
 
 
-def scan_wordlist(lines, words, label):
+def _has_source_marker(text):
+    return SOURCE_RE.search(text) is not None
+
+
+def _quote_spans(text):
+    return [(m.start(), m.end()) for m in _QUOTE_RE.finditer(text)]
+
+
+def _all_hits_quoted(text, word, spans):
+    """word 的全部出现都落在引号内 → True（引文，不按自撰措辞处理）。"""
+    positions = [m.start() for m in re.finditer(re.escape(word), text)]
+    return bool(positions) and all(
+        any(start <= pos and pos + len(word) <= end for start, end in spans)
+        for pos in positions
+    )
+
+
+def scan_wordlist(lines, words, label, source_downgrade=False):
     hits = []
     # 自评表行排除锚点（I-0224 同族机械灰区 · 2026-11-02）：命中行处于
     # 「质量自评/自评报告」表内 ⇒ 该表本就是黑名单词的判据陈列区（逐词说明是否
@@ -105,13 +130,14 @@ def scan_wordlist(lines, words, label):
                 })
             continue
         for w in row_hits:
-            has_source = any(m in text for m in SOURCE_MARKERS)
+            quoted = _all_hits_quoted(text, w, _quote_spans(text))
+            has_source = source_downgrade and _has_source_marker(text)
             hits.append({
                 "gate": label,
                 "line": lineno,
                 "text": text.strip()[:60],
                 "word": w,
-                "severity": "WARN" if has_source else "HIGH",
+                "severity": "WARN" if (quoted or has_source) else "HIGH",
             })
     return hits
 
@@ -159,7 +185,7 @@ def main():
     ai_words = load_wordlist(os.path.join(args.wordlist_dir, "wordlist-ai-flavor.txt"))
 
     hits = []
-    hits += scan_wordlist(lines, abs_words, "G2-绝对化")
+    hits += scan_wordlist(lines, abs_words, "G2-绝对化", source_downgrade=True)
     hits += scan_wordlist(lines, ai_words, "S1-AI痕迹")
     hits += scan_bare_numbers(lines)
 
@@ -191,7 +217,7 @@ def main():
     if not hits:
         report.append("无命中。注意：脚本只查机械项，语义项（来源/口径/论证）仍需人工按 antipatterns.md 核对。")
     report += ["---",
-               "提醒：HIGH=须改；WARN=带来源标注，人工确认；INFO=裸数字粗筛，多数为正常序号，请人工复核。"]
+               "提醒：HIGH=须改；WARN=带来源标注或引文，人工确认；INFO=裸数字粗筛，多数为正常序号，请人工复核。"]
     body = json.dumps(payload, ensure_ascii=False, indent=2) if args.json else "\n".join(report)
     try:
         with open(rp, "w", encoding="utf-8") as f:

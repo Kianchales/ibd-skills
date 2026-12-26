@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check_gates.py 自测用例（扫描 5 例 ＋ 输出契约 4 例）。运行：python test_check_gates.py"""
+"""check_gates.py 自测用例（扫描 10 例 ＋ 输出契约 4 例）。运行：python test_check_gates.py"""
 import json
 import os
 import subprocess
@@ -16,9 +16,14 @@ CASES = [
     # (名称, 正文, 期望: 是否存在 HIGH)
     ("绝对化无来源→HIGH", "公司产品处于行业领先地位。\n", True),
     ("绝对化带来源→仅WARN", "据某某咨询报告（来源：XX研究院），公司市占率行业第一。\n", False),
-    ("AI痕迹词→HIGH", "综上所述，公司发展前景广阔。\n", True),
+    ("AI痕迹词→HIGH", "值得注意的是，公司发展前景广阔。\n", True),
     ("干净文本→全过", "2024 年营业收入 11.20 亿元（来源：发行人 2024 年度审计报告）。\n", False),
     ("正常序号不误报", "1. 公司概况\n1.1 主营业务\n详见第 3 章及表 2-1。\n", False),
+    ("数据二字不触发来源降级→HIGH", "公司是国内领先的数据服务商。\n", True),
+    ("标准收束句不误报", "综上所述，公司主营业务收入分别为1亿元和2亿元。\n", False),
+    ("引文内AI词→仅WARN", "据招股书：“值得注意的是，公司主营业务稳定。”\n", False),
+    ("AI词带来源但引文外→HIGH", "据某某报告，值得注意的是，公司主营业务稳定。\n", True),
+    ("引文内绝对化→仅WARN", "据行业报告：“公司产品处于行业领先地位。”\n", False),
 ]
 
 
@@ -81,7 +86,7 @@ def output_contract_cases(tmp):
     # 4) 默认文本输出**逐字保留**旧格式（不因落盘而改版）
     code4, text4 = run_raw("公司产品处于行业领先地位。\n")
     ok4 = ("=== ibd-quality-gates 扫描报告：" in text4
-           and "提醒：HIGH=须改；WARN=带来源标注，人工确认；" in text4)
+           and "提醒：HIGH=须改；WARN=带来源标注或引文，人工确认；" in text4)
     out.append(("默认文本输出格式不变（仅追加路径行）", ok4, text4))
     return out
 

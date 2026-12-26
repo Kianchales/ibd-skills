@@ -4,6 +4,21 @@
 > **首条恒为最新版本**——`bump_version`／`check_consistency` 只读首条。
 
 
+## [0.82.4] - 2026-12-27
+
+### 修订 · IBD docx 旧环境工具链标注
+
+- `SKILL.md`、`README.md`、`references/toolchain.md`、`references/workflow.md`、`references/examples.md` 中旧 WorkBuddy 工具链（`tencent-docx`、`tencent-local-office-edit`、`tencent-docs-routing`）统一标注「旧 WorkBuddy；当前 DSH 不可用」，不再保留无标注的必须／首选指令；明确本包在 DSH 当前不可自动加载。
+- `scripts/tests/test_doc_flags.py` 仅补历史工具名注释，不改测试逻辑。
+
+## [0.82.3] - 2026-12-25
+
+### 修复 · 禁用词表的字面量匹配与主体依赖绝对化的档位对齐
+
+- **正则误写修复**：`behavior.strong` 的 `[故刻]意` 被 `deliver_gate` 按字面量扫描，导致「故意／刻意」实际零命中；拆为「故意」「刻意」两条纯词，并注明本表 `pattern` 为字面量（非正则）。
+- **档位对齐 `_口径_自身与他人`**：把可挂第三方/事实陈述的主体依赖绝对化词（世界第一、国内领先、国际领先、行业领先地位、排名第一、市占率/市场份额第一、国内第一、国内首创、填补空白、最先进、断层领先、行业最优、稳居第一等）统一降为 **MINOR 提示档**，命中带上下文交复核者判对象；`legacy_ban` 宣传语/承诺语与 `behavior` 行为禁语仍按原档位阻断。
+- **回归**：`test_deliver_gate.py` 新增第三方「国内领先」提示不阻断、故意/刻意检出两例；原 CRITICAL 绝对化例随政策重定。——本次修订以 `_口径_自身与他人`（2026-10-09 已决口径）与方法论库 WL-150040／PL-050060／PL-050221 的『挂谁』判据为准。
+
 ## [0.82.2] - 2026-12-22
 
 ### 新增 · `deliver_gate.py --host-gate`：与 DSH 投行插件 Host DOCX 门禁同源

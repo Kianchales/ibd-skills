@@ -1,5 +1,7 @@
 # 工具链层级与环境踩坑（toolchain.md）
 
+> **DSH 现势注**：本册内容来自旧 WorkBuddy 环境；文中的 `tencent-docx` / `tencent-docs-routing` / `tencent-local-office-edit` 当前 DSH 不可用，仅作旧环境记录。
+
 > 本文承接 SKILL.md「依赖与工具」「踩坑与要点」两节的**详规**——**选型／安装／排障**时翻这里。
 > **分工**：SKILL.md 留「维度表（🔴必须／🟡推荐／🟢可选）＋ 高频踩坑一句话 ＋ 册指针」；本文装「每个工具为什么是这个层级、缺了会怎样」与「踩坑全文」。
 >
@@ -11,8 +13,8 @@
 
 ## 一、依赖层级说明（安装时读 · 每个工具为什么是这个层级）
 
-**🔴 必须 · `tencent-docx`〔🟦内置〕 / `minimax-docx`〔🟨官方市场〕（Word 处理，二选一）**
-- 用途：套样式（minimax-docx `apply-template`）/ 新建文档（tencent-docx `create`）
+**🔴 旧 WorkBuddy 环境必需 · `tencent-docx`（旧 WorkBuddy；当前 DSH 不可用） / `minimax-docx`〔🟨官方市场〕（Word 处理，二选一；本包在 DSH 当前不可自动调用）**
+- 用途：套样式（minimax-docx `apply-template`）/ 新建文档（tencent-docx（旧 WorkBuddy；当前 DSH 不可用） `create`）
 - 为什么必须：本 skill 的所有 Word 操作都建立在 Word 处理工具之上；**没有它无法读/写 Word 文档**，只能输出 Markdown + 样式说明
 
 **🔴 必须 · 内置脚本（`check_styles.py` / `check_content.py` / `check_annotations.py` / `check_revisions.py` / `deliver_gate.py`）**
@@ -23,7 +25,7 @@
 - 缺了会怎样：不会缺——随包分发，无需额外安装
 - **唯一按需依赖**：`check_cq.py`（C-Q 机械勾稽六式）读 `.xlsx` 需 `openpyxl`（`pip install openpyxl`，**惰性导入**）；未装则打印提示并 **exit 2**，不抛堆栈、不静默给「全平」。其余校验脚本仍纯标准库
 
-**🟡 推荐 · `tencent-local-office-edit`**
+**🟡 旧环境推荐 · `tencent-local-office-edit`（旧 WorkBuddy；当前 DSH 不可用）**
 - 用途：局部样式微调（改单段/单表样式，实时编辑所见即所得）
 - 为什么推荐：微调场景体验最佳；没有则用脚本改 document.xml，可用但需注意格式细节
 
@@ -48,7 +50,7 @@
 - **中文文件名编码**：Git Bash 向 Python/minimax CLI 传中文文件名参数可能乱码（zipfile 读 报告模板.docx 曾报 "No such item"）→ 优先用 Python `glob.glob`/`os.listdir` 遍历目录取文件，或复制为临时英文文件名再处理
 - **minimax-docx 环境**：restore 必须用 csproj（.slnx 不支持 dotnet 8）；依赖华为云 NuGet 镜像
 - **apply-template 语义**：把模板样式套到源文件（保留源内容换样式），不是以模板内容为基底——新建场景用 create，套用场景用 apply-template，勿混淆
-- **⚠️ apply-template 只做「组件级替换」、不做段落 pStyle 映射**：该命令替换的是 styles/theme/numbering/sectPr 等部件，**段落级样式映射不在其职责内**——套用后 pStyle 分布仍是 `(裸):N`（原来多少还是多少），易被误判为"套样式失败"。段落级映射须**另做一步**：少量走 `tencent-local-office-edit` 手动指定，批量走脚本改 document.xml（插 `w:pStyle` + 清 `w:pPr` 残留直接格式 + 清 run 的 `rPr` 仅留真加粗/上标）。**验收判据**：body 级 pStyle 引用数从 0 变为非 0、必备样式齐备、残留直接格式归零
+- **⚠️ apply-template 只做「组件级替换」、不做段落 pStyle 映射**：该命令替换的是 styles/theme/numbering/sectPr 等部件，**段落级样式映射不在其职责内**——套用后 pStyle 分布仍是 `(裸):N`（原来多少还是多少），易被误判为"套样式失败"。段落级映射须**另做一步**：少量走 `tencent-local-office-edit`（旧 WorkBuddy；当前 DSH 不可用）手动指定，批量走脚本改 document.xml（插 `w:pStyle` + 清 `w:pPr` 残留直接格式 + 清 run 的 `rPr` 仅留真加粗/上标）。**验收判据**：body 级 pStyle 引用数从 0 变为非 0、必备样式齐备、残留直接格式归零
 - **⚠️ 半全角标点属格式核对项，须在「套样式之前」先过 `check_content.py --checks text`**：中文语境半角引号 `"`、半角括号 `()` 会被判 HIGH（实测一份 384 处引号一路漏到套样式之后才被主理人补跑抓出）。文字层返工将导致样式重做——**内容定稿后、套样式之前，先跑文字规范核对把标点全角化**，再进入样式落地
 - **标点全角化的安全做法（实测）**：引号按**行内出现顺序交替**替换为左/右引号（须先验"含奇数个引号的行的数量 = 0"，即所有引号均在本行/本段内配对）；替换后以「**去掉全部引号字符后的文本 sha256 前后一致**」证明零内容改动。全半角为等宽字符，替换前后字符数与 document.xml 长度均不变
 - **--revise 修订稿三坑（实测，OpenXmlValidator 实证）**：
@@ -60,7 +62,7 @@
   1. `view issues` 自动识别 zh-CN locale，会把「正文段落缺首行缩进」报为格式问题（建议缩进 2 字符）——与招股书版 000 正文规则一致，可作补充核对的交叉验证
   2. `create` 生成的空白文档无预置 Heading1 样式（会告警），套样式以本 skill 模板为准，勿依赖 CLI 自带样式
   3. `batch` 批量操作默认原子回滚（v1.0.137+），任一失败整体回滚不落盘——适合正式文档批量修改
-  4. 调用方式：`<officecli 安装目录>/officecli.exe`（未入 PATH，按本机安装位置确认）；与 `tencent-local-office-edit` 编辑中的文件勿同时操作（文件锁隔离）
+  4. 调用方式：`<officecli 安装目录>/officecli.exe`（未入 PATH，按本机安装位置确认）；与 `tencent-local-office-edit`（旧 WorkBuddy；当前 DSH 不可用）编辑中的文件勿同时操作（文件锁隔离）
 
 
 ---
